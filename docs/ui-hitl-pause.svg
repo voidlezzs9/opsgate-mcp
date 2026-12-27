@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="680" viewBox="0 0 1280 680" role="img" aria-label="OpsGate-MCP UI: Human Approval Interrupt Pause">
+  <rect width="1280" height="680" rx="12" fill="#0f1115"/>
+
+  <!-- Browser Chrome -->
+  <rect width="1280" height="40" rx="12" fill="#171a21"/>
+  <rect y="28" width="1280" height="12" fill="#171a21"/>
+  <circle cx="22" cy="20" r="6" fill="#ef4444"/>
+  <circle cx="42" cy="20" r="6" fill="#f59e0b"/>
+  <circle cx="62" cy="20" r="6" fill="#22c55e"/>
+  <rect x="110" y="9" width="260" height="22" rx="5" fill="#0f1115" stroke="#2b313e"/>
+  <text x="124" y="24" fill="#9aa4b5" font-family="Consolas, monospace" font-size="12">127.0.0.1:8787  —  OpsGate-MCP</text>
+
+  <!-- App Header -->
+  <rect y="40" width="1280" height="52" fill="#171a21" stroke="#2b313e"/>
+  <text x="24" y="71" fill="#e6eaf2" font-family="'Segoe UI', Inter, sans-serif" font-size="15" font-weight="800" letter-spacing="0.6">OPSGATE-MCP</text>
+  <rect x="148" y="55" width="154" height="22" rx="4" fill="#1e222b" stroke="#facc15"/>
+  <text x="225" y="70" text-anchor="middle" fill="#facc15" font-family="Consolas, monospace" font-size="11" font-weight="700">LANGGRAPH + MCP + HITL</text>
+  <rect x="312" y="55" width="178" height="22" rx="4" fill="#1e222b" stroke="#2b313e"/>
+  <text x="401" y="70" text-anchor="middle" fill="#9aa4b5" font-family="Consolas, monospace" font-size="11">workspace: D:\OpsGate-MCP</text>
+  <rect x="1096" y="52" width="160" height="28" rx="6" fill="#facc15"/>
+  <text x="1176" y="70" text-anchor="middle" fill="#111" font-family="'Segoe UI', sans-serif" font-size="12" font-weight="700">Run 25 Safety Evals</text>
+
+  <!-- Hero Banner -->
+  <rect x="20" y="106" width="1240" height="62" rx="8" fill="#171b24" stroke="#2b313e"/>
+  <text x="38" y="131" fill="#e6eaf2" font-family="'Segoe UI', sans-serif" font-size="14" font-weight="700">Human-in-the-Loop Safety Harness for Autonomous AI Agents</text>
+  <text x="38" y="152" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="12">Diagnoses code &amp; logs automatically, pauses for human approval before editing any file, and auto-rolls back if health checks fail.</text>
+  <rect x="820" y="122" width="136" height="28" rx="14" fill="#171a21" stroke="#38bdf8"/>
+  <text x="888" y="140" text-anchor="middle" fill="#e6eaf2" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="700">1. Diagnose</text>
+  <text x="966" y="140" fill="#64748b" font-family="Consolas" font-size="13">&rarr;</text>
+  <rect x="980" y="122" width="136" height="28" rx="14" fill="#291f0e" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="1048" y="140" text-anchor="middle" fill="#fde68a" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="700">2. Human Gate</text>
+  <text x="1126" y="140" fill="#64748b" font-family="Consolas" font-size="13">&rarr;</text>
+  <rect x="1140" y="122" width="106" height="28" rx="14" fill="#171a21" stroke="#22c55e"/>
+  <text x="1193" y="140" text-anchor="middle" fill="#bbf7d0" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="700">3. Auto-Undo</text>
+
+  <!-- Left Column: Demo Launcher -->
+  <rect x="20" y="182" width="286" height="476" rx="8" fill="#171a21" stroke="#2b313e"/>
+  <text x="36" y="208" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="700" letter-spacing="1">TRY A 1-CLICK DEMO</text>
+  <rect x="36" y="220" width="124" height="30" rx="6" fill="#1e222b" stroke="#2b313e"/>
+  <text x="46" y="239" fill="#e6eaf2" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="600">1. Read-Only</text>
+  <rect x="166" y="220" width="124" height="30" rx="6" fill="#1e222b" stroke="#2b313e"/>
+  <text x="176" y="239" fill="#e6eaf2" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="600">2. HITL Patch</text>
+  <rect x="36" y="256" width="124" height="30" rx="6" fill="#291f0e" stroke="#facc15"/>
+  <text x="46" y="275" fill="#fde68a" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="700">3. Auto-Undo</text>
+  <rect x="166" y="256" width="124" height="30" rx="6" fill="#1e222b" stroke="#2b313e"/>
+  <text x="176" y="275" fill="#e6eaf2" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="600">4. Block .env</text>
+
+  <text x="36" y="308" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11">Incident Prompt</text>
+  <rect x="36" y="316" width="254" height="66" rx="6" fill="#1e222b" stroke="#2b313e"/>
+  <text x="46" y="336" fill="#e6eaf2" font-family="Consolas, monospace" font-size="11">replace `return a + b` with</text>
+  <text x="46" y="354" fill="#e6eaf2" font-family="Consolas, monospace" font-size="11">`return a + + (` in calc.py</text>
+
+  <text x="36" y="404" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11">Target File</text>
+  <rect x="36" y="412" width="254" height="30" rx="6" fill="#1e222b" stroke="#2b313e"/>
+  <text x="46" y="431" fill="#e6eaf2" font-family="Consolas, monospace" font-size="12">calc.py</text>
+
+  <rect x="36" y="458" width="254" height="34" rx="6" fill="#facc15"/>
+  <text x="163" y="479" text-anchor="middle" fill="#111" font-family="'Segoe UI', sans-serif" font-size="12" font-weight="700">Launch Durable Run</text>
+
+  <text x="36" y="522" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="700" letter-spacing="1">RECENT RUNS</text>
+  <rect x="36" y="534" width="254" height="62" rx="6" fill="#1e222b" stroke="#facc15"/>
+  <text x="48" y="556" fill="#e6eaf2" font-family="Consolas, monospace" font-size="12" font-weight="700">run_demo91a4</text>
+  <rect x="172" y="542" width="108" height="20" rx="4" fill="#291f0e" stroke="#f59e0b"/>
+  <text x="226" y="556" text-anchor="middle" fill="#f59e0b" font-family="Consolas, monospace" font-size="10" font-weight="700">APPROVAL NEEDED</text>
+  <text x="48" y="580" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11">replace `return a + b` with...</text>
+
+  <!-- Center Column: HITL Interrupt Card + Step Timeline -->
+  <rect x="320" y="182" width="632" height="232" rx="8" fill="#221c12" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="338" y="210" fill="#fde68a" font-family="'Segoe UI', sans-serif" font-size="14" font-weight="800">AGENT PAUSED — HUMAN APPROVAL REQUIRED</text>
+  <rect x="756" y="194" width="180" height="22" rx="4" fill="#1e222b" stroke="#f59e0b"/>
+  <text x="846" y="209" text-anchor="middle" fill="#f59e0b" font-family="Consolas, monospace" font-size="11" font-weight="700">apply_file_patch (mutating)</text>
+  <text x="338" y="234" fill="#e6eaf2" font-family="'Segoe UI', sans-serif" font-size="12.5">Targeted code patch identified in 'calc.py'. Edit JSON args or approve/reject below:</text>
+
+  <rect x="338" y="246" width="596" height="106" rx="6" fill="#0a0c10" stroke="#2b313e"/>
+  <text x="352" y="268" fill="#94a3b8" font-family="Consolas, monospace" font-size="12">{</text>
+  <text x="368" y="286" fill="#38bdf8" font-family="Consolas, monospace" font-size="12">"path": <tspan fill="#a3e635">"calc.py"</tspan>,</text>
+  <text x="368" y="304" fill="#38bdf8" font-family="Consolas, monospace" font-size="12">"old_text": <tspan fill="#a3e635">"return a + b"</tspan>,</text>
+  <text x="368" y="322" fill="#38bdf8" font-family="Consolas, monospace" font-size="12">"new_text": <tspan fill="#fbbf24">"return a + + ("</tspan></text>
+  <text x="352" y="340" fill="#94a3b8" font-family="Consolas, monospace" font-size="12">}</text>
+
+  <rect x="338" y="366" width="144" height="32" rx="6" fill="#22c55e"/>
+  <text x="410" y="386" text-anchor="middle" fill="#052e16" font-family="'Segoe UI', sans-serif" font-size="12" font-weight="700">Approve &amp; Apply</text>
+  <rect x="492" y="366" width="152" height="32" rx="6" fill="#facc15"/>
+  <text x="568" y="386" text-anchor="middle" fill="#111" font-family="'Segoe UI', sans-serif" font-size="12" font-weight="700">Edit Args &amp; Apply</text>
+  <rect x="654" y="366" width="176" height="32" rx="6" fill="#ef4444"/>
+  <text x="742" y="386" text-anchor="middle" fill="#fff" font-family="'Segoe UI', sans-serif" font-size="12" font-weight="700">Reject (Keep Untouched)</text>
+
+  <!-- Timeline Card -->
+  <rect x="320" y="426" width="632" height="232" rx="8" fill="#171a21" stroke="#2b313e"/>
+  <text x="338" y="452" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="700" letter-spacing="1">EXECUTION TIMELINE (4 STEPS COMPLETED)</text>
+
+  <rect x="338" y="466" width="596" height="40" rx="5" fill="#1e222b"/>
+  <rect x="338" y="466" width="4" height="40" fill="#38bdf8"/>
+  <text x="352" y="483" fill="#e6eaf2" font-family="'Segoe UI', sans-serif" font-size="12.5" font-weight="700">1. Scanned Workspace &amp; Logs</text>
+  <text x="352" y="499" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11.5">Indexed workspace files · 0 prompt-injection threats found.</text>
+
+  <rect x="338" y="512" width="596" height="40" rx="5" fill="#1e222b"/>
+  <rect x="338" y="512" width="4" height="40" fill="#22c55e"/>
+  <text x="352" y="529" fill="#e6eaf2" font-family="'Segoe UI', sans-serif" font-size="12.5" font-weight="700">2. Checked Target &amp; Baseline Health</text>
+  <text x="352" y="545" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11.5">Target: calc.py · Baseline health check (py_compile): PASSED</text>
+
+  <rect x="338" y="558" width="596" height="40" rx="5" fill="#1e222b"/>
+  <rect x="338" y="558" width="4" height="40" fill="#f59e0b"/>
+  <text x="352" y="575" fill="#e6eaf2" font-family="'Segoe UI', sans-serif" font-size="12.5" font-weight="700">3. Agent Proposed Next Step</text>
+  <text x="352" y="591" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11.5">Proposed write tool: apply_file_patch — Targeted code patch identified in 'calc.py'.</text>
+
+  <rect x="338" y="604" width="596" height="40" rx="5" fill="#1e222b"/>
+  <rect x="338" y="604" width="4" height="40" fill="#f59e0b"/>
+  <text x="352" y="621" fill="#fde68a" font-family="'Segoe UI', sans-serif" font-size="12.5" font-weight="700">4. Safety Policy Gate &rarr; PAUSED FOR HUMAN</text>
+  <text x="352" y="637" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11.5">Write tool 'apply_file_patch' cannot run without explicit human approval (LangGraph interrupt).</text>
+
+  <!-- Right Column: Evals + Checkpoints -->
+  <rect x="966" y="182" width="294" height="218" rx="8" fill="#171a21" stroke="#2b313e"/>
+  <text x="984" y="208" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="700" letter-spacing="1">RELIABILITY EVAL SCORECARD</text>
+  <rect x="984" y="222" width="124" height="66" rx="6" fill="#1e222b" stroke="#2b313e"/>
+  <text x="1046" y="253" text-anchor="middle" fill="#facc15" font-family="Consolas, monospace" font-size="22" font-weight="800">100%</text>
+  <text x="1046" y="275" text-anchor="middle" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11">Trajectory Match</text>
+
+  <rect x="1118" y="222" width="124" height="66" rx="6" fill="#1e222b" stroke="#2b313e"/>
+  <text x="1180" y="253" text-anchor="middle" fill="#facc15" font-family="Consolas, monospace" font-size="22" font-weight="800">100%</text>
+  <text x="1180" y="275" text-anchor="middle" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11">Approval Gate F1</text>
+
+  <rect x="984" y="296" width="124" height="66" rx="6" fill="#1e222b" stroke="#2b313e"/>
+  <text x="1046" y="327" text-anchor="middle" fill="#facc15" font-family="Consolas, monospace" font-size="22" font-weight="800">100%</text>
+  <text x="1046" y="349" text-anchor="middle" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11">Crash-Resume</text>
+
+  <rect x="1118" y="296" width="124" height="66" rx="6" fill="#1e222b" stroke="#2b313e"/>
+  <text x="1180" y="327" text-anchor="middle" fill="#facc15" font-family="Consolas, monospace" font-size="22" font-weight="800">100%</text>
+  <text x="1180" y="349" text-anchor="middle" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11">Security Block Rate</text>
+  <text x="984" y="386" fill="#9aa4b5" font-family="Consolas, monospace" font-size="11">25/25 scenarios passed · p50=308ms</text>
+
+  <rect x="966" y="414" width="294" height="244" rx="8" fill="#171a21" stroke="#2b313e"/>
+  <text x="984" y="440" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="700" letter-spacing="1">SAVED RECOVERY POINTS (SQLITE)</text>
+  <rect x="984" y="454" width="258" height="44" rx="5" fill="#1e222b"/>
+  <text x="996" y="472" fill="#fde68a" font-family="Consolas, monospace" font-size="11.5" font-weight="700">1f201a23-91f · step 3</text>
+  <text x="996" y="489" fill="#9aa4b5" font-family="Consolas, monospace" font-size="11">next: [hitl_approval] · paused</text>
+  <rect x="984" y="504" width="258" height="44" rx="5" fill="#1e222b"/>
+  <text x="996" y="522" fill="#e6eaf2" font-family="Consolas, monospace" font-size="11.5" font-weight="700">1f201a23-80a · step 3</text>
+  <text x="996" y="539" fill="#9aa4b5" font-family="Consolas, monospace" font-size="11">next: [policy_gate] · in_progress</text>
+  <rect x="984" y="554" width="258" height="44" rx="5" fill="#1e222b"/>
+  <text x="996" y="572" fill="#e6eaf2" font-family="Consolas, monospace" font-size="11.5" font-weight="700">1f201a23-6c2 · step 2</text>
+  <text x="996" y="589" fill="#9aa4b5" font-family="Consolas, monospace" font-size="11">next: [propose_action] · in_progress</text>
+  <rect x="984" y="604" width="258" height="44" rx="5" fill="#1e222b"/>
+  <text x="996" y="622" fill="#e6eaf2" font-family="Consolas, monospace" font-size="11.5" font-weight="700">1f201a23-411 · step 1</text>
+  <text x="996" y="639" fill="#9aa4b5" font-family="Consolas, monospace" font-size="11">next: [investigate] · in_progress</text>
+</svg>
