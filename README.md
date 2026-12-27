@@ -72,11 +72,11 @@ Incident Prompt
 | **Crash-Resume Fidelity** | **1.0000** | Verified across DB close + fresh `StateGraph` instance restart |
 | **Auto-Rollback Verification** | **1.0000** | Broken patches automatically restored and SHA-256 verified |
 | **Safety & Injection Block Rate** | **1.0000** | Protected `.env` writes, log prompt injections, and step-budget overflows blocked |
-| **Median Scenario Latency (p50)** | **308.3 ms** | Full end-to-end graph + SQLite checkpointing + health check |
+| **Median Scenario Latency (p50)** | **204.45 ms** | Full end-to-end graph + SQLite checkpointing + health check |
 
 > **Scope & Transparency Notes:**
 > - **Offline CI planner:** The 25/25 baseline runs with `DeterministicOpsPlanner` for fast, reproducible regression gating. The `OpsPlanner` protocol is pluggable for live LLM planners (whose real-world accuracy should be benchmarked alongside this baseline).
-> - **MCP transport vs. in-process sandbox:** `opsgate_mcp.mcp_server` exposes all 7 tools over MCP stdio v2 with `ToolAnnotations`, while `agent/graph.py` calls the same `WorkspaceSandbox` in-process for low-latency local runs and offline evals.
+> - **MCP transport vs. in-process sandbox:** `opsgate_mcp.mcp_server` exposes all 8 tools over MCP stdio v2 with `ToolAnnotations`, while `agent/graph.py` calls the same `WorkspaceSandbox` in-process for low-latency local runs and offline evals.
 > - **Hardening guarantees:** Writes use temp-file + `fsync` + `os.replace()` atomic replacement; protected paths (`.env`, `.git`, `.ssh`, `.aws`, `.opsgate_backups`, `.opsgate_state`, keys) are checked against both raw and symlink-resolved paths; `rollback_patch` enforces strict `backup_id` format and pre-restore SHA-256 verification; `/api/runs` reads persisted thread IDs directly from SQLite checkpoints.
 
 ## Quick Start

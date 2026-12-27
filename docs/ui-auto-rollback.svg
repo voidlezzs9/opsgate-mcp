@@ -40,7 +40,7 @@
 
   <!-- Right Panel: Complete Step-by-Step Timeline -->
   <rect x="640" y="72" width="616" height="524" rx="8" fill="#171a21" stroke="#2b313e"/>
-  <text x="660" y="100" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="700" letter-spacing="1">COMPLETE AUDIT TIMELINE (STEPS 5 &rarr; 9)</text>
+  <text x="660" y="100" fill="#9aa4b5" font-family="'Segoe UI', sans-serif" font-size="11" font-weight="700" letter-spacing="1">COMPLETE AUDIT TIMELINE (STEPS 5 &#8594; 9)</text>
 
   <rect x="660" y="118" width="576" height="72" rx="6" fill="#1e222b"/>
   <rect x="660" y="118" width="4" height="72" fill="#22c55e"/>
