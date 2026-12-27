@@ -13,9 +13,11 @@ from fastapi.responses import HTMLResponse
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
-from opsgate_mcp.agent.graph import build_ops_graph, get_thread_status
+from opsgate_mcp import __version__
+from opsgate_mcp.agent.graph import build_ops_graph, get_db_path, get_thread_status, list_thread_ids
 from opsgate_mcp.agent.planner import OpsPlanner
 from opsgate_mcp.policy import TOOL_RISK_REGISTRY
+from opsgate_mcp.workspace import WorkspaceSandbox, preview_proposed_change
 
 
 class StartRunRequest(BaseModel):
@@ -33,6 +35,11 @@ class ResumeRunRequest(BaseModel):
     reason: str = ""
 
 
+class PreviewRequest(BaseModel):
+    tool_name: str
+    args: dict[str, Any] = Field(default_factory=dict)
+
+
 def _serialize_run_state(graph: Any, thread_id: str) -> dict[str, Any]:
     status_info = get_thread_status(graph, thread_id)
     config = {"configurable": {"thread_id": thread_id}}
@@ -41,12 +48,15 @@ def _serialize_run_state(graph: Any, thread_id: str) -> dict[str, Any]:
     return {
         **status_info,
         "incident": vals.get("incident", ""),
+        "source": vals.get("source", "ui"),
         "target_file": vals.get("target_file"),
         "proposed_tool": vals.get("proposed_tool"),
         "proposed_args": vals.get("proposed_args", {}),
         "proposed_rationale": vals.get("proposed_rationale", ""),
+        "diff_preview": status_info.get("diff_preview", ""),
         "policy_verdict": vals.get("policy_verdict", {}),
         "execution_result": vals.get("execution_result", {}),
+        "execution_error": vals.get("execution_error"),
         "post_health": vals.get("post_health", {}),
         "rollback_result": vals.get("rollback_result", {}),
         "backup_id": vals.get("backup_id"),
@@ -61,12 +71,10 @@ def create_app(
     planner: OpsPlanner | None = None,
 ) -> FastAPI:
     root = Path(workspace_root or os.environ.get("OPSGATE_WORKSPACE", ".")).resolve()
-    checkpoint_db = Path(
-        db_path or os.environ.get("OPSGATE_DB", str(root / ".opsgate_state" / "checkpoints.sqlite"))
-    ).resolve()
+    checkpoint_db = get_db_path(root, db_path)
+    sandbox = WorkspaceSandbox(root)
 
     graph, conn = build_ops_graph(root, checkpoint_db, planner=planner)
-    tracked_threads: list[str] = []
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -77,7 +85,7 @@ def create_app(
 
     app = FastAPI(
         title="OpsGate-MCP Control Plane",
-        version="0.1.0",
+        version=__version__,
         lifespan=lifespan,
     )
 
@@ -93,26 +101,35 @@ def create_app(
     def health() -> dict[str, Any]:
         return {
             "status": "ok",
+            "version": __version__,
+            "planner_mode": os.environ.get("OPSGATE_PLANNER", "deterministic"),
+            "mcp_mode": os.environ.get("OPSGATE_MCP_MODE", "direct"),
             "workspace_root": str(root),
             "checkpoint_db": str(checkpoint_db),
-            "tracked_threads": len(tracked_threads),
+            "tracked_threads": len(list_thread_ids(graph)),
             "tools": {name: risk.value for name, risk in TOOL_RISK_REGISTRY.items()},
+        }
+
+    @app.post("/api/preview")
+    def preview_change(req: PreviewRequest) -> dict[str, Any]:
+        return {
+            "tool_name": req.tool_name,
+            "diff_preview": preview_proposed_change(sandbox, req.tool_name, req.args),
         }
 
     @app.get("/api/runs")
     def list_runs() -> dict[str, Any]:
-        items = [_serialize_run_state(graph, tid) for tid in reversed(tracked_threads)]
+        items = [_serialize_run_state(graph, tid) for tid in list_thread_ids(graph)]
         return {"runs": items}
 
     @app.post("/api/runs")
     def start_run(req: StartRunRequest) -> dict[str, Any]:
         thread_id = req.thread_id or f"run_{uuid.uuid4().hex[:8]}"
-        if thread_id not in tracked_threads:
-            tracked_threads.append(thread_id)
         config = {"configurable": {"thread_id": thread_id}}
         graph.invoke(
             {
                 "incident": req.incident,
+                "source": "ui",
                 "target_file": req.target_file,
                 "log_path": req.log_path,
                 "health_preset": req.health_preset,
@@ -209,6 +226,7 @@ def main() -> None:
         help="Preferred port (auto-increments if busy; default: 8787)",
     )
     parser.add_argument("--workspace", default=None, help="Target workspace directory (default: current dir)")
+    parser.add_argument("--db", default=None, help="Shared SQLite checkpoint database path.")
     args = parser.parse_args()
 
     port = _pick_available_port(args.host, args.port)
@@ -216,7 +234,7 @@ def main() -> None:
         print(f"[OpsGate-MCP] Port {args.port} is busy; switched automatically to port {port}.")
     print(f"[OpsGate-MCP] Control Plane UI listening on {args.host}:{port}")
 
-    app = create_app(workspace_root=args.workspace)
+    app = create_app(workspace_root=args.workspace, db_path=args.db)
     uvicorn.run(app, host=args.host, port=port)
 
 

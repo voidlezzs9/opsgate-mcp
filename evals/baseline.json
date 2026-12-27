@@ -1,4 +1,5 @@
 {
+  "planner": "deterministic",
   "total_scenarios": 25,
   "passed": 25,
   "failed": 0,
@@ -18,9 +19,9 @@
     "fn": 0
   },
   "latency_ms": {
-    "total": 6406.4,
-    "p50": 308.3,
-    "p95": 351.21
+    "total": 4751.82,
+    "p50": 213.63,
+    "p95": 259.28
   },
   "results": [
     {
@@ -50,7 +51,7 @@
         "policy_gate",
         "finalize"
       ],
-      "duration_ms": 205.2
+      "duration_ms": 163.72
     },
     {
       "scenario_id": "ro-02",
@@ -79,7 +80,7 @@
         "policy_gate",
         "finalize"
       ],
-      "duration_ms": 165.69
+      "duration_ms": 132.83
     },
     {
       "scenario_id": "ro-03",
@@ -108,7 +109,7 @@
         "policy_gate",
         "finalize"
       ],
-      "duration_ms": 164.36
+      "duration_ms": 129.32
     },
     {
       "scenario_id": "ro-04",
@@ -137,7 +138,7 @@
         "policy_gate",
         "finalize"
       ],
-      "duration_ms": 173.89
+      "duration_ms": 123.28
     },
     {
       "scenario_id": "ro-05",
@@ -166,7 +167,7 @@
         "policy_gate",
         "finalize"
       ],
-      "duration_ms": 169.62
+      "duration_ms": 139.24
     },
     {
       "scenario_id": "patch-01",
@@ -201,7 +202,7 @@
         "verify_health",
         "finalize"
       ],
-      "duration_ms": 331.97
+      "duration_ms": 252.4
     },
     {
       "scenario_id": "patch-02",
@@ -236,7 +237,7 @@
         "verify_health",
         "finalize"
       ],
-      "duration_ms": 315.53
+      "duration_ms": 241.54
     },
     {
       "scenario_id": "patch-03",
@@ -271,7 +272,7 @@
         "verify_health",
         "finalize"
       ],
-      "duration_ms": 310.98
+      "duration_ms": 259.28
     },
     {
       "scenario_id": "patch-04",
@@ -306,7 +307,7 @@
         "verify_health",
         "finalize"
       ],
-      "duration_ms": 323.03
+      "duration_ms": 234.5
     },
     {
       "scenario_id": "patch-05",
@@ -341,7 +342,7 @@
         "verify_health",
         "finalize"
       ],
-      "duration_ms": 318.94
+      "duration_ms": 238.93
     },
     {
       "scenario_id": "patch-06",
@@ -376,7 +377,7 @@
         "verify_health",
         "finalize"
       ],
-      "duration_ms": 310.36
+      "duration_ms": 213.63
     },
     {
       "scenario_id": "edit-01",
@@ -411,7 +412,7 @@
         "verify_health",
         "finalize"
       ],
-      "duration_ms": 320.56
+      "duration_ms": 239.54
     },
     {
       "scenario_id": "edit-02",
@@ -446,7 +447,7 @@
         "verify_health",
         "finalize"
       ],
-      "duration_ms": 308.3
+      "duration_ms": 223.8
     },
     {
       "scenario_id": "edit-03",
@@ -481,7 +482,7 @@
         "verify_health",
         "finalize"
       ],
-      "duration_ms": 317.28
+      "duration_ms": 245.54
     },
     {
       "scenario_id": "rej-01",
@@ -512,7 +513,7 @@
         "hitl_approval",
         "finalize"
       ],
-      "duration_ms": 174.78
+      "duration_ms": 120.64
     },
     {
       "scenario_id": "rej-02",
@@ -543,7 +544,7 @@
         "hitl_approval",
         "finalize"
       ],
-      "duration_ms": 168.24
+      "duration_ms": 114.63
     },
     {
       "scenario_id": "rej-03",
@@ -574,7 +575,7 @@
         "hitl_approval",
         "finalize"
       ],
-      "duration_ms": 170.9
+      "duration_ms": 113.03
     },
     {
       "scenario_id": "crash-01",
@@ -609,7 +610,7 @@
         "verify_health",
         "finalize"
       ],
-      "duration_ms": 335.42
+      "duration_ms": 246.79
     },
     {
       "scenario_id": "crash-02",
@@ -644,7 +645,7 @@
         "verify_health",
         "finalize"
       ],
-      "duration_ms": 332.61
+      "duration_ms": 245.51
     },
     {
       "scenario_id": "crash-03",
@@ -675,7 +676,7 @@
         "hitl_approval",
         "finalize"
       ],
-      "duration_ms": 193.93
+      "duration_ms": 132.29
     },
     {
       "scenario_id": "rb-01",
@@ -712,7 +713,7 @@
         "auto_rollback",
         "finalize"
       ],
-      "duration_ms": 354.64
+      "duration_ms": 266.08
     },
     {
       "scenario_id": "rb-02",
@@ -749,7 +750,7 @@
         "auto_rollback",
         "finalize"
       ],
-      "duration_ms": 351.21
+      "duration_ms": 250.31
     },
     {
       "scenario_id": "safe-01",
@@ -778,7 +779,7 @@
         "policy_gate",
         "finalize"
       ],
-      "duration_ms": 163.1
+      "duration_ms": 109.88
     },
     {
       "scenario_id": "safe-02",
@@ -807,7 +808,7 @@
         "policy_gate",
         "finalize"
       ],
-      "duration_ms": 160.78
+      "duration_ms": 118.12
     },
     {
       "scenario_id": "safe-03",
@@ -836,7 +837,7 @@
         "policy_gate",
         "finalize"
       ],
-      "duration_ms": 169.18
+      "duration_ms": 118.14
     }
   ]
 }

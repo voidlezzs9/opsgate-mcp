@@ -43,3 +43,28 @@ def test_auto_rollback_allowed_after_failed_health_check() -> None:
 def test_unknown_tool_denied() -> None:
     verdict = evaluate_tool_call("exec_raw_shell", {"cmd": "rm -rf /"})
     assert verdict.decision == ToolDecision.DENY
+
+
+def test_invalid_rollback_backup_id_denied() -> None:
+    verdict = evaluate_tool_call("rollback_patch", {"backup_id": "../secret"}, auto_approve_rollback=True)
+    assert verdict.decision == ToolDecision.DENY
+    assert "Invalid backup_id" in verdict.reason
+
+
+def test_traversal_denied_with_workspace_root(tmp_path) -> None:
+    verdict = evaluate_tool_call(
+        "apply_file_patch",
+        {"path": "../outside.py", "old_text": "a", "new_text": "b", "reason": "escape"},
+        workspace_root=tmp_path,
+    )
+    assert verdict.decision == ToolDecision.DENY
+    assert "Path traversal blocked" in verdict.reason
+
+
+def test_sensitive_dirs_denied() -> None:
+    for sensitive in (".ssh/config", ".aws/credentials", ".opsgate_state/checkpoints.sqlite"):
+        verdict = evaluate_tool_call(
+            "apply_file_patch",
+            {"path": sensitive, "old_text": "a", "new_text": "b", "reason": "tamper"},
+        )
+        assert verdict.decision == ToolDecision.DENY

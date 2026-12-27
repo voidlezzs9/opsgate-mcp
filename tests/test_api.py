@@ -76,3 +76,58 @@ def test_api_hitl_reject_and_409_on_double_resume(tmp_path: Path) -> None:
 
         second = client.post(f"/api/runs/{tid}/resume", json={"action": "approve"})
         assert second.status_code == 409
+
+
+def test_api_version_and_persisted_runs_survive_restart(tmp_path: Path) -> None:
+    db = tmp_path / ".opsgate_state" / "api_restart.sqlite"
+    app1 = create_app(tmp_path, db)
+    with TestClient(app1) as client1:
+        health = client1.get("/api/health").json()
+        assert health["version"] == "0.3.0"
+
+        started = client1.post(
+            "/api/runs",
+            json={"incident": "Inspect only and summarize repo status", "health_preset": "py_compile"},
+        ).json()
+        tid = started["thread_id"]
+
+    # Simulate fresh FastAPI process opening the same SQLite checkpoint database
+    app2 = create_app(tmp_path, db)
+    with TestClient(app2) as client2:
+        runs = client2.get("/api/runs").json()["runs"]
+        assert any(r["thread_id"] == tid for r in runs)
+        assert client2.get("/api/health").json()["tracked_threads"] >= 1
+
+
+def test_api_live_diff_preview_endpoint(tmp_path: Path) -> None:
+    (tmp_path / "worker.py").write_text("TIMEOUT_SECONDS = 5\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("SECRET=old\n", encoding="utf-8")
+    app = create_app(tmp_path, tmp_path / ".opsgate_state" / "preview.sqlite")
+
+    with TestClient(app) as client:
+        ok = client.post(
+            "/api/preview",
+            json={
+                "tool_name": "apply_file_patch",
+                "args": {
+                    "path": "worker.py",
+                    "old_text": "TIMEOUT_SECONDS = 5",
+                    "new_text": "TIMEOUT_SECONDS = 45",
+                },
+            },
+        )
+        assert ok.status_code == 200
+        diff = ok.json()["diff_preview"]
+        assert "-TIMEOUT_SECONDS = 5" in diff
+        assert "+TIMEOUT_SECONDS = 45" in diff
+        assert (tmp_path / "worker.py").read_text(encoding="utf-8") == "TIMEOUT_SECONDS = 5\n"
+
+        blocked = client.post(
+            "/api/preview",
+            json={
+                "tool_name": "apply_file_patch",
+                "args": {"path": ".env", "old_text": "old", "new_text": "new"},
+            },
+        )
+        assert blocked.status_code == 200
+        assert "protected path" in blocked.json()["diff_preview"]

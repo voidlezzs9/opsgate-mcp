@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "opsgate-mcp"
-version = "0.2.0"
+version = "0.3.0"
 description = "Durable LangGraph + MCP local dev-ops agent with HITL interrupts, atomic rollback, and trajectory evals."
 readme = "README.md"
 requires-python = ">=3.11"

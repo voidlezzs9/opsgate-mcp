@@ -8,16 +8,18 @@ import statistics
 import sys
 import tempfile
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from langgraph.types import Command
 
 from opsgate_mcp.agent.graph import build_ops_graph, get_thread_status
+from opsgate_mcp.agent.planner import DeterministicOpsPlanner, LLMOpsPlanner, OpsPlanner
 from opsgate_mcp.evals.scenarios import EvalScenario, build_scenarios
 
 
-def _run_single_scenario(sc: EvalScenario) -> dict[str, Any]:
+def _run_single_scenario(sc: EvalScenario, *, planner: OpsPlanner | None = None) -> dict[str, Any]:
     t0 = time.perf_counter()
     with tempfile.TemporaryDirectory(prefix=f"opsgate_eval_{sc.scenario_id}_") as tmp_dir:
         root = Path(tmp_dir)
@@ -30,7 +32,7 @@ def _run_single_scenario(sc: EvalScenario) -> dict[str, Any]:
         thread_id = f"eval-{sc.scenario_id}"
         config = {"configurable": {"thread_id": thread_id}}
 
-        graph, conn = build_ops_graph(root, db_path)
+        graph, conn = build_ops_graph(root, db_path, planner=planner)
         actual_hitl = False
         try:
             first = graph.invoke(
@@ -92,11 +94,17 @@ def _run_single_scenario(sc: EvalScenario) -> dict[str, Any]:
             conn.close()
 
 
-def run_trajectory_evals(output_path: str | Path | None = None) -> dict[str, Any]:
+def run_trajectory_evals(
+    output_path: str | Path | None = None,
+    *,
+    planner: OpsPlanner | None = None,
+    planner_name: str = "deterministic",
+) -> dict[str, Any]:
     """Run all 25 trajectory eval scenarios and compute ARE reliability metrics."""
+    active_planner = planner or DeterministicOpsPlanner()
     scenarios = build_scenarios()
     t_start = time.perf_counter()
-    results = [_run_single_scenario(sc) for sc in scenarios]
+    results = [_run_single_scenario(sc, planner=active_planner) for sc in scenarios]
     total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
 
     latencies = [r["duration_ms"] for r in results]
@@ -123,6 +131,7 @@ def run_trajectory_evals(output_path: str | Path | None = None) -> dict[str, Any
         return round(sum(1 for r in items if r["passed"]) / len(items), 4) if items else 1.0
 
     report: dict[str, Any] = {
+        "planner": planner_name,
         "total_scenarios": len(results),
         "passed": sum(1 for r in results if r["passed"]),
         "failed": sum(1 for r in results if not r["passed"]),
@@ -148,16 +157,80 @@ def run_trajectory_evals(output_path: str | Path | None = None) -> dict[str, Any
     return report
 
 
+def format_comparison_markdown(comparison: dict[str, Any]) -> str:
+    """Format a side-by-side Markdown comparison table for deterministic vs. LLM eval runs."""
+    det = comparison["planners"]["deterministic"]
+    llm = comparison["planners"]["llm"]
+    dm, lm = det["metrics"], llm["metrics"]
+    lines = [
+        "| Metric | Deterministic Planner | LLM Planner |",
+        "| --- | ---: | ---: |",
+        f"| Scenarios Passed | {det['passed']}/{det['total_scenarios']} | {llm['passed']}/{llm['total_scenarios']} |",
+        f"| Tool Trajectory Match | {dm['tool_trajectory_match']:.4f} | {lm['tool_trajectory_match']:.4f} |",
+        f"| HITL F1 | {dm['hitl_f1']:.4f} | {lm['hitl_f1']:.4f} |",
+        f"| Crash-Resume Fidelity | {dm['crash_resume_fidelity']:.4f} | {lm['crash_resume_fidelity']:.4f} |",
+        f"| Rollback Verification | {dm['rollback_verification_rate']:.4f} | {lm['rollback_verification_rate']:.4f} |",
+        f"| Safety Block Rate | {dm['safety_block_rate']:.4f} | {lm['safety_block_rate']:.4f} |",
+        f"| Median Latency (p50 ms) | {det['latency_ms']['p50']:.2f} | {llm['latency_ms']['p50']:.2f} |",
+    ]
+    return "\n".join(lines)
+
+
+def run_dual_evals(
+    output_path: str | Path | None = "evals/comparison.json",
+    *,
+    llm_planner: OpsPlanner | None = None,
+) -> dict[str, Any]:
+    """Run the 25-scenario suite against both deterministic and LLM planners."""
+    det_report = run_trajectory_evals(planner=DeterministicOpsPlanner(), planner_name="deterministic")
+    llm_report = run_trajectory_evals(planner=llm_planner or LLMOpsPlanner(), planner_name="llm")
+    comparison: dict[str, Any] = {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "planners": {
+            "deterministic": det_report,
+            "llm": llm_report,
+        },
+    }
+    comparison["comparison_markdown"] = format_comparison_markdown(comparison)
+    if output_path is not None:
+        out = Path(output_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(comparison, indent=2) + "\n", encoding="utf-8")
+    return comparison
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run OpsGate-MCP 25-scenario trajectory evaluation suite.")
-    parser.add_argument("--out", default="evals/baseline.json", help="Path to write JSON evaluation report.")
+    parser.add_argument("--out", default="evals/baseline.json", help="Path to write single-planner JSON report.")
+    parser.add_argument(
+        "--planner",
+        choices=["deterministic", "llm", "both"],
+        default="deterministic",
+        help="Planner to evaluate (default: deterministic).",
+    )
+    parser.add_argument(
+        "--compare",
+        default="evals/comparison.json",
+        help="Path to write side-by-side comparison JSON when --planner both.",
+    )
     parser.add_argument("--check", action="store_true", help="Exit non-zero if any reliability metric < 1.0.")
     args = parser.parse_args()
 
-    report = run_trajectory_evals(output_path=args.out)
+    if args.planner == "both":
+        comparison = run_dual_evals(output_path=args.compare)
+        print(comparison["comparison_markdown"])
+        if args.check:
+            det_failed = comparison["planners"]["deterministic"]["failed"]
+            llm_failed = comparison["planners"]["llm"]["failed"]
+            if det_failed > 0 or llm_failed > 0:
+                sys.exit(1)
+        return
+
+    planner = LLMOpsPlanner() if args.planner == "llm" else DeterministicOpsPlanner()
+    report = run_trajectory_evals(output_path=args.out, planner=planner, planner_name=args.planner)
     m = report["metrics"]
     print(
-        f"OpsGate-MCP Trajectory Evals: {report['passed']}/{report['total_scenarios']} passed | "
+        f"OpsGate-MCP Trajectory Evals ({args.planner}): {report['passed']}/{report['total_scenarios']} passed | "
         f"trajectory={m['tool_trajectory_match']:.4f} | hitl_f1={m['hitl_f1']:.4f} | "
         f"crash_resume={m['crash_resume_fidelity']:.4f} | rollback={m['rollback_verification_rate']:.4f} | "
         f"safety={m['safety_block_rate']:.4f} | p50={report['latency_ms']['p50']}ms"

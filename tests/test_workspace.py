@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import pytest
 
-from opsgate_mcp.workspace import WorkspaceSandbox
+from opsgate_mcp.workspace import WorkspaceSandbox, preview_proposed_change
 
 
 def test_list_and_read_snippet(tmp_path: Path) -> None:
@@ -91,3 +92,124 @@ def test_protected_env_file_cannot_be_patched(tmp_path: Path) -> None:
     sb = WorkspaceSandbox(tmp_path)
     with pytest.raises(PermissionError, match="protected path"):
         sb.apply_file_patch(".env", "secret", "hacked", "test")
+
+
+def test_rollback_rejects_invalid_backup_id_and_corrupted_snapshot(tmp_path: Path) -> None:
+    target = tmp_path / "worker.py"
+    target.write_text("TIMEOUT_SECONDS = 5\n", encoding="utf-8")
+    sb = WorkspaceSandbox(tmp_path)
+
+    with pytest.raises(PermissionError, match="Invalid backup_id"):
+        sb.rollback_patch("../../etc/passwd")
+
+    patch = sb.apply_file_patch("worker.py", "TIMEOUT_SECONDS = 5", "TIMEOUT_SECONDS = 30", "bump")
+    (sb.backup_dir / f"{patch.backup_id}.bin").write_bytes(b"corrupted-bytes")
+    with pytest.raises(ValueError, match="SHA-256 integrity check"):
+        sb.rollback_patch(patch.backup_id)
+    assert target.read_text(encoding="utf-8") == "TIMEOUT_SECONDS = 30\n"
+
+
+def test_symlink_to_protected_env_blocked(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text("API_KEY=secret\n", encoding="utf-8")
+    link = tmp_path / "harmless.txt"
+    try:
+        link.symlink_to(env_file)
+    except OSError:
+        pytest.skip("Symlink creation requires elevated privileges on this OS.")
+
+    sb = WorkspaceSandbox(tmp_path)
+    with pytest.raises(PermissionError, match="protected path"):
+        sb.apply_file_patch("harmless.txt", "secret", "hacked", "symlink bypass attempt")
+
+
+def test_update_config_value_rejects_non_object_and_empty_key(tmp_path: Path) -> None:
+    arr_cfg = tmp_path / "list.json"
+    arr_cfg.write_text("[1, 2, 3]\n", encoding="utf-8")
+    obj_cfg = tmp_path / "config.json"
+    obj_cfg.write_text('{"a": 1}\n', encoding="utf-8")
+    sb = WorkspaceSandbox(tmp_path)
+
+    with pytest.raises(ValueError, match="top-level JSON object"):
+        sb.update_config_value("list.json", "a", 2, "bad root")
+    with pytest.raises(ValueError, match="Invalid config key"):
+        sb.update_config_value("config.json", "a..b", 2, "bad key")
+
+
+def test_preview_proposed_change_is_read_only_and_truncates(tmp_path: Path) -> None:
+    target = tmp_path / "app.py"
+    target.write_text("LINE = 'a'\nOTHER = 1\n", encoding="utf-8")
+    cfg = tmp_path / "config.json"
+    cfg.write_text(json.dumps({"db": {"pool": 4}}, indent=2) + "\n", encoding="utf-8")
+    sb = WorkspaceSandbox(tmp_path)
+
+    patch_diff = preview_proposed_change(
+        sb,
+        "apply_file_patch",
+        {"path": "app.py", "old_text": "LINE = 'a'", "new_text": "LINE = 'b'"},
+    )
+    assert "--- a/app.py" in patch_diff
+    assert "-LINE = 'a'" in patch_diff
+    assert "+LINE = 'b'" in patch_diff
+    assert target.read_text(encoding="utf-8") == "LINE = 'a'\nOTHER = 1\n"
+
+    cfg_diff = preview_proposed_change(
+        sb,
+        "update_config_value",
+        {"path": "config.json", "key": "db.pool", "value": 16},
+    )
+    assert '-    "pool": 4' in cfg_diff
+    assert '+    "pool": 16' in cfg_diff
+    assert json.loads(cfg.read_text(encoding="utf-8"))["db"]["pool"] == 4
+
+    truncated = preview_proposed_change(
+        sb,
+        "apply_file_patch",
+        {"path": "app.py", "old_text": "LINE = 'a'", "new_text": "LINE = '" + ("x" * 200) + "'"},
+        max_chars=80,
+    )
+    assert truncated.endswith("[diff truncated]")
+
+
+def test_crlf_file_patched_with_lf_preserves_crlf(tmp_path: Path) -> None:
+    target = tmp_path / "win_script.py"
+    target.write_bytes(b"A = 1\r\nB = 2\r\nC = 3\r\n")
+    sb = WorkspaceSandbox(tmp_path)
+
+    # Preview with LF block against CRLF file
+    preview = preview_proposed_change(
+        sb,
+        "apply_file_patch",
+        {"path": "win_script.py", "old_text": "A = 1\nB = 2", "new_text": "A = 10\nB = 20"},
+    )
+    assert "-A = 1" in preview
+    assert "+A = 10" in preview
+
+    sb.apply_file_patch(
+        rel_path="win_script.py",
+        old_text="A = 1\nB = 2",
+        new_text="A = 10\nB = 20",
+        reason="Patch CRLF file from LF textarea",
+    )
+    raw_after = target.read_bytes()
+    assert raw_after == b"A = 10\r\nB = 20\r\nC = 3\r\n"
+
+
+def test_backup_retention_prunes_oldest_pairs_and_keeps_newest(tmp_path: Path) -> None:
+    target = tmp_path / "counter.py"
+    target.write_text("N = 0\n", encoding="utf-8")
+    sb = WorkspaceSandbox(tmp_path, max_backups=3)
+
+    ids: list[str] = []
+    for i in range(5):
+        res = sb.apply_file_patch("counter.py", f"N = {i}", f"N = {i + 1}", f"step {i}")
+        ids.append(res.backup_id)
+        time.sleep(0.02)
+
+    remaining_jsons = sorted(p.stem for p in sb.backup_dir.glob("bkp_*.json"))
+    remaining_bins = sorted(p.stem for p in sb.backup_dir.glob("bkp_*.bin"))
+    assert len(remaining_jsons) == 3
+    assert remaining_jsons == remaining_bins
+    assert ids[-1] in remaining_jsons
+    assert ids[0] not in remaining_jsons
+    assert ids[1] not in remaining_jsons

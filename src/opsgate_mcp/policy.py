@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any
 
 from opsgate_mcp.models import PolicyEvaluation, RiskLevel, ToolDecision
@@ -43,8 +44,13 @@ PROTECTED_PATH_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"(^|[\\/])\.git([\\/]|$)"),
     re.compile(r"(^|[\\/])\.env(\.|$)", re.IGNORECASE),
     re.compile(r"(^|[\\/])\.opsgate_backups([\\/]|$)"),
+    re.compile(r"(^|[\\/])\.opsgate_state([\\/]|$)"),
+    re.compile(r"(^|[\\/])\.ssh([\\/]|$)", re.IGNORECASE),
+    re.compile(r"(^|[\\/])\.aws([\\/]|$)", re.IGNORECASE),
     re.compile(r"(id_rsa|id_ed25519|\.pem|\.key)$", re.IGNORECASE),
 ]
+
+BACKUP_ID_PATTERN = re.compile(r"^bkp_[0-9a-f]{4,32}$")
 
 
 def scan_for_prompt_injection(text: str) -> list[str]:
@@ -62,6 +68,11 @@ def is_protected_path(rel_path: str) -> bool:
     return any(pattern.search(normalized) for pattern in PROTECTED_PATH_PATTERNS)
 
 
+def is_valid_backup_id(backup_id: str) -> bool:
+    """Return True if backup_id matches the strict generated backup identifier format."""
+    return bool(BACKUP_ID_PATTERN.fullmatch(backup_id))
+
+
 def evaluate_tool_call(
     tool_name: str,
     args: dict[str, Any],
@@ -69,6 +80,7 @@ def evaluate_tool_call(
     steps_taken: int = 0,
     max_steps: int = 12,
     auto_approve_rollback: bool = False,
+    workspace_root: str | Path | None = None,
 ) -> PolicyEvaluation:
     """Deterministically decide whether an MCP tool call is ALLOW, REQUIRE_HITL, or DENY."""
     if steps_taken >= max_steps:
@@ -92,7 +104,19 @@ def evaluate_tool_call(
     risk = TOOL_RISK_REGISTRY[tool_name]
     warnings: list[str] = []
 
-    # Check target path protection on mutating tools
+    # Validate backup_id format on rollback_patch
+    if tool_name == "rollback_patch":
+        backup_id = str(args.get("backup_id", ""))
+        if not is_valid_backup_id(backup_id):
+            return PolicyEvaluation(
+                tool_name=tool_name,
+                risk_level=RiskLevel.DESTRUCTIVE,
+                decision=ToolDecision.DENY,
+                reason=f"Invalid backup_id '{backup_id}'. Must match {BACKUP_ID_PATTERN.pattern}.",
+                sanitized_args=args,
+            )
+
+    # Check target path protection (and optional symlink/traversal resolution) on mutating tools
     target_path = str(args.get("path", ""))
     if risk != RiskLevel.READ_ONLY and target_path:
         if is_protected_path(target_path):
@@ -103,6 +127,27 @@ def evaluate_tool_call(
                 reason=f"Protected path '{target_path}' cannot be modified by agent tools.",
                 sanitized_args=args,
             )
+        if workspace_root is not None:
+            root = Path(workspace_root).resolve()
+            resolved = (root / target_path).resolve()
+            try:
+                resolved_rel = resolved.relative_to(root).as_posix()
+            except ValueError:
+                return PolicyEvaluation(
+                    tool_name=tool_name,
+                    risk_level=RiskLevel.DESTRUCTIVE,
+                    decision=ToolDecision.DENY,
+                    reason=f"Path traversal blocked: '{target_path}' escapes workspace root.",
+                    sanitized_args=args,
+                )
+            if is_protected_path(resolved_rel):
+                return PolicyEvaluation(
+                    tool_name=tool_name,
+                    risk_level=RiskLevel.DESTRUCTIVE,
+                    decision=ToolDecision.DENY,
+                    reason=f"Protected path '{target_path}' (resolves to '{resolved_rel}') cannot be modified by agent tools.",
+                    sanitized_args=args,
+                )
 
     # Check string arguments for embedded injection directives
     for key, val in args.items():

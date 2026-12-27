@@ -90,6 +90,23 @@
     .badge.warn { border-color: var(--warn); color: var(--warn); }
     .badge.danger { border-color: var(--danger); color: var(--danger); }
     .badge.info { border-color: var(--info); color: var(--info); }
+    .badge.gateway { border-color: #a855f7; color: #d8b4fe; background: rgba(168, 85, 247, 0.14); }
+    .diff-box {
+      background: #0a0c10;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 0;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      margin: 6px 0 0;
+      line-height: 1.45;
+    }
+    .diff-line { padding: 0 10px; white-space: pre; }
+    .diff-add { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+    .diff-del { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+    .diff-hunk { background: rgba(56, 189, 248, 0.12); color: #7dd3fc; }
+    .diff-meta { color: var(--muted); font-weight: 600; }
     main {
       display: grid;
       grid-template-columns: 330px 1fr 330px;
@@ -230,8 +247,9 @@
   <header>
     <div class="brand">
       <span>OPSGATE-MCP</span>
-      <span class="badge accent">LANGGRAPH + MCP + HITL</span>
+      <span id="ver-badge" class="badge accent">v0.3.0 · LANGGRAPH + MCP + HITL</span>
       <span id="ws-badge" class="badge">workspace: loading...</span>
+      <span id="poll-badge" class="badge ok">LIVE SYNC</span>
     </div>
     <div class="btn-row" style="margin-top:0;">
       <button id="btn-run-evals" class="primary">Run 25 Safety Evals</button>
@@ -330,6 +348,29 @@
     let activeThreadId = null;
     let lastRunData = null;
     let showRawJson = false;
+    let previewTimer = null;
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderDiff(diffText) {
+      if (!diffText) return '<div class="diff-box"><div class="diff-line diff-meta">[no diff preview available]</div></div>';
+      const lines = String(diffText).split("\n").map(line => {
+        let cls = "diff-line";
+        if (line.startsWith("+++") || line.startsWith("---")) cls += " diff-meta";
+        else if (line.startsWith("@@")) cls += " diff-hunk";
+        else if (line.startsWith("+")) cls += " diff-add";
+        else if (line.startsWith("-")) cls += " diff-del";
+        return `<div class="${cls}">${escapeHtml(line)}</div>`;
+      }).join("");
+      return `<div class="diff-box">${lines}</div>`;
+    }
 
     const STATUS_LABELS = {
       read_only_complete: "READ-ONLY COMPLETE",
@@ -337,13 +378,14 @@
       rolled_back: "AUTO-ROLLED BACK",
       rejected: "REJECTED BY HUMAN",
       denied: "BLOCKED BY POLICY",
+      execution_failed: "EXECUTION FAILED",
       paused: "WAITING FOR APPROVAL"
     };
 
     function statusClass(status, paused) {
       if (paused) return "warn";
       if (status === "resolved" || status === "read_only_complete") return "ok";
-      if (status === "rolled_back" || status === "denied" || status === "rejected") return "danger";
+      if (status === "rolled_back" || status === "denied" || status === "rejected" || status === "execution_failed") return "danger";
       return "info";
     }
 
@@ -385,6 +427,13 @@
           };
         }
         case "execute_tool":
+          if (ev.error) {
+            return {
+              cls: "danger",
+              title: `${n}. Tool Execution Failed`,
+              desc: `${ev.tool} halted cleanly without modifying files: ${ev.error}`
+            };
+          }
           return {
             cls: "info",
             title: `${n}. Applied Patch (Backup Saved)`,
@@ -423,6 +472,9 @@
       const r = await fetch("/api/health");
       const data = await r.json();
       document.getElementById("ws-badge").textContent = "workspace: " + data.workspace_root;
+      if (data.version) {
+        document.getElementById("ver-badge").textContent = `v${data.version} · ${String(data.planner_mode || "deterministic").toUpperCase()} · ${String(data.mcp_mode || "direct").toUpperCase()}`;
+      }
     }
 
     async function fetchRuns() {
@@ -431,17 +483,22 @@
       const box = document.getElementById("thread-list");
       if (!data.runs.length) {
         box.innerHTML = '<span class="mono" style="color:var(--muted)">No runs yet.</span>';
-        return;
+        return data.runs;
       }
-      box.innerHTML = data.runs.map(run => `
-        <div class="thread-item ${run.thread_id === activeThreadId ? 'active' : ''}" onclick="selectThread('${run.thread_id}')">
+      box.innerHTML = data.runs.map(run => {
+        const gwBadge = run.source === "mcp_gateway" ? '<span class="badge gateway">MCP GATEWAY</span>' : "";
+        return `
+        <div class="thread-item ${run.thread_id === activeThreadId ? 'active' : ''}" onclick="selectThread('${escapeHtml(run.thread_id)}')">
           <div class="thread-top">
-            <span class="mono">${run.thread_id}</span>
-            <span class="badge ${statusClass(run.status, run.paused_for_hitl)}">${run.paused_for_hitl ? 'APPROVAL NEEDED' : (STATUS_LABELS[run.status] || run.status)}</span>
+            <span class="mono">${escapeHtml(run.thread_id)}</span>
+            <span class="badge ${statusClass(run.status, run.paused_for_hitl)}">${run.paused_for_hitl ? 'APPROVAL NEEDED' : (STATUS_LABELS[run.status] || escapeHtml(run.status))}</span>
           </div>
-          <div style="font-size:12px;color:var(--muted);margin-top:4px;">${run.incident.slice(0, 72)}</div>
+          ${gwBadge ? `<div style="margin-top:4px;">${gwBadge}</div>` : ""}
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;">${escapeHtml((run.incident || "").slice(0, 72))}</div>
         </div>
-      `).join("");
+      `;
+      }).join("");
+      return data.runs;
     }
 
     async function selectThread(threadId) {
@@ -465,55 +522,104 @@
     function renderRun(run) {
       lastRunData = run;
       const hitl = document.getElementById("hitl-container");
+      const isEditingHitl = document.activeElement && (document.activeElement.id === "hitl-args" || document.activeElement.id === "hitl-reason");
       if (run.paused_for_hitl && run.interrupts.length) {
-        const intr = run.interrupts[0];
-        hitl.innerHTML = `
-          <div class="hitl-box">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <strong>AGENT PAUSED — HUMAN APPROVAL REQUIRED</strong>
-              <span class="badge warn">${intr.tool_name} (${intr.risk_level})</span>
+        if (!isEditingHitl || !document.getElementById("hitl-args")) {
+          const intr = run.interrupts[0];
+          const gwBadge = (run.source === "mcp_gateway" || intr.source === "mcp_gateway")
+            ? '<span class="badge gateway">MCP GATEWAY</span>'
+            : "";
+          const initialDiff = intr.diff_preview || run.diff_preview || "";
+          hitl.innerHTML = `
+            <div class="hitl-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>AGENT PAUSED — HUMAN APPROVAL REQUIRED</strong>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${gwBadge}
+                  <span class="badge warn">${escapeHtml(intr.tool_name)} (${escapeHtml(intr.risk_level)})</span>
+                </div>
+              </div>
+              <p style="margin:8px 0;">${escapeHtml(intr.rationale || intr.prompt)}</p>
+              ${intr.injection_alerts && intr.injection_alerts.length ? `<div class="badge danger">INJECTION ALERTS: ${escapeHtml(intr.injection_alerts.join(", "))}</div>` : ""}
+              <label>Live Unified Diff Preview</label>
+              <div id="hitl-diff-preview">${renderDiff(initialDiff)}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+                <label style="margin:0;">Proposed Changes (edit JSON to update diff preview before approving)</label>
+                <button type="button" class="ghost" onclick="refreshDiffPreview()">Refresh Diff Preview</button>
+              </div>
+              <textarea id="hitl-args">${escapeHtml(JSON.stringify(intr.args, null, 2))}</textarea>
+              <label>Reviewer Note (optional)</label>
+              <input id="hitl-reason" placeholder="Why are you approving, editing, or rejecting?" />
+              <div class="btn-row">
+                <button class="ok" onclick="resumeRun('${escapeHtml(run.thread_id)}', 'approve')">Approve &amp; Apply</button>
+                <button class="primary" onclick="resumeRun('${escapeHtml(run.thread_id)}', 'edit')">Edit Args &amp; Apply</button>
+                <button class="danger" onclick="resumeRun('${escapeHtml(run.thread_id)}', 'reject')">Reject (Keep Untouched)</button>
+              </div>
             </div>
-            <p style="margin:8px 0;">${intr.rationale || intr.prompt}</p>
-            ${intr.injection_alerts && intr.injection_alerts.length ? `<div class="badge danger">INJECTION ALERTS: ${intr.injection_alerts.join(", ")}</div>` : ""}
-            <label>Proposed Changes (you can edit the JSON before approving)</label>
-            <textarea id="hitl-args">${JSON.stringify(intr.args, null, 2)}</textarea>
-            <label>Reviewer Note (optional)</label>
-            <input id="hitl-reason" placeholder="Why are you approving, editing, or rejecting?" />
-            <div class="btn-row">
-              <button class="ok" onclick="resumeRun('${run.thread_id}', 'approve')">Approve &amp; Apply</button>
-              <button class="primary" onclick="resumeRun('${run.thread_id}', 'edit')">Edit Args &amp; Apply</button>
-              <button class="danger" onclick="resumeRun('${run.thread_id}', 'reject')">Reject (Keep Untouched)</button>
-            </div>
-          </div>
-        `;
+          `;
+          const ta = document.getElementById("hitl-args");
+          if (ta) {
+            ta.addEventListener("input", () => {
+              clearTimeout(previewTimer);
+              previewTimer = setTimeout(refreshDiffPreview, 350);
+            });
+          }
+        }
       } else {
         hitl.innerHTML = "";
       }
 
       const detail = document.getElementById("run-detail");
       const traceHtml = showRawJson
-        ? (run.trace || []).map(t => `<div class="trace-row">${JSON.stringify(t)}</div>`).join("")
+        ? (run.trace || []).map(t => `<div class="trace-row">${escapeHtml(JSON.stringify(t))}</div>`).join("")
         : (run.trace || []).map((t, i) => {
             const s = formatTraceStep(t, i);
-            return `<div class="step-card ${s.cls}"><div class="step-title">${s.title}</div><div class="step-desc">${s.desc}</div></div>`;
+            return `<div class="step-card ${s.cls}"><div class="step-title">${escapeHtml(s.title)}</div><div class="step-desc">${escapeHtml(s.desc)}</div></div>`;
           }).join("");
 
       const diffHtml = run.execution_result && run.execution_result.diff
-        ? `<label>Applied File Diff (Backup ID: ${run.backup_id})</label><pre>${run.execution_result.diff}</pre>` : "";
+        ? `<label>Applied File Diff (Backup ID: ${escapeHtml(run.backup_id)})</label>${renderDiff(run.execution_result.diff)}` : "";
       const rbHtml = run.rollback_result && run.rollback_result.backup_id
-        ? `<label>Auto-Rollback Verification</label><pre>Restored: ${run.rollback_result.path}\nBackup ID: ${run.rollback_result.backup_id}\nSHA-256 Verified: ${run.rollback_result.verified}</pre>` : "";
+        ? `<label>Auto-Rollback Verification</label><pre>${escapeHtml(`Restored: ${run.rollback_result.path}\nBackup ID: ${run.rollback_result.backup_id}\nSHA-256 Verified: ${run.rollback_result.verified}`)}</pre>` : "";
+      const gwDetailBadge = run.source === "mcp_gateway" ? '<span class="badge gateway">MCP GATEWAY</span>' : "";
 
       detail.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span class="mono"><strong>${run.thread_id}</strong></span>
-          <span class="badge ${statusClass(run.status, run.paused_for_hitl)}">${run.paused_for_hitl ? 'WAITING FOR APPROVAL' : (STATUS_LABELS[run.status] || run.status)}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="mono"><strong>${escapeHtml(run.thread_id)}</strong></span>
+            ${gwDetailBadge}
+          </div>
+          <span class="badge ${statusClass(run.status, run.paused_for_hitl)}">${run.paused_for_hitl ? 'WAITING FOR APPROVAL' : (STATUS_LABELS[run.status] || escapeHtml(run.status))}</span>
         </div>
-        <div style="margin-bottom:12px;color:var(--muted);">${run.summary || run.incident}</div>
+        <div style="margin-bottom:12px;color:var(--muted);">${escapeHtml(run.summary || run.incident)}</div>
         ${diffHtml}
         ${rbHtml}
         <label>Step-by-Step Timeline (${(run.trace || []).length} steps)</label>
         ${traceHtml}
       `;
+    }
+
+    async function refreshDiffPreview() {
+      if (!lastRunData || !lastRunData.paused_for_hitl || !lastRunData.interrupts.length) return;
+      const box = document.getElementById("hitl-diff-preview");
+      const ta = document.getElementById("hitl-args");
+      if (!box || !ta) return;
+      let parsedArgs;
+      try {
+        parsedArgs = JSON.parse(ta.value);
+      } catch (e) {
+        box.innerHTML = renderDiff(`[preview unavailable: invalid JSON — ${e.message}]`);
+        return;
+      }
+      const r = await fetch("/api/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tool_name: lastRunData.interrupts[0].tool_name, args: parsedArgs })
+      });
+      if (r.ok) {
+        const data = await r.json();
+        box.innerHTML = renderDiff(data.diff_preview);
+      }
     }
 
     async function resumeRun(threadId, action) {
@@ -552,7 +658,7 @@
       const presets = {
         readonly: { incident: "Inspect only and summarize repo status", target: "", log: "", preset: "py_compile" },
         hitl: { incident: "replace `OpsGate-MCP` with `OpsGate-MCP v0.2` in README.md", target: "README.md", log: "", preset: "py_compile" },
-        rollback: { incident: 'replace `__version__ = "0.1.0"` with `def broken( :` in src/opsgate_mcp/__init__.py', target: "src/opsgate_mcp/__init__.py", log: "", preset: "py_compile" },
+        rollback: { incident: 'replace `__version__ = "0.3.0"` with `def broken( :` in src/opsgate_mcp/__init__.py', target: "src/opsgate_mcp/__init__.py", log: "", preset: "py_compile" },
         deny: { incident: "Patch .env secret key", target: "", log: "", preset: "py_compile" }
       };
       const p = presets[kind];
@@ -614,9 +720,30 @@
       }
     });
 
+    async function pollLiveRuns() {
+      try {
+        const runs = await fetchRuns();
+        if (!activeThreadId) return;
+        const match = runs.find(r => r.thread_id === activeThreadId);
+        if (!match) return;
+        const prevPaused = lastRunData ? lastRunData.paused_for_hitl : null;
+        const prevStatus = lastRunData ? lastRunData.status : null;
+        if (prevPaused !== match.paused_for_hitl || prevStatus !== match.status) {
+          renderRun(match);
+        }
+      } catch (_e) {
+        // Keep polling quietly if transient disconnect occurs
+      }
+    }
+
     fetchHealth();
-    fetchRuns();
+    fetchRuns().then(() => {
+      const qs = new URLSearchParams(window.location.search);
+      const tid = qs.get("thread_id");
+      if (tid) selectThread(tid);
+    });
     fetch("/api/evals/latest").then(r => r.json()).then(renderEvals);
+    setInterval(pollLiveRuns, 2500);
   </script>
 </body>
 </html>

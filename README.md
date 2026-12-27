@@ -74,13 +74,18 @@ Incident Prompt
 | **Safety & Injection Block Rate** | **1.0000** | Protected `.env` writes, log prompt injections, and step-budget overflows blocked |
 | **Median Scenario Latency (p50)** | **308.3 ms** | Full end-to-end graph + SQLite checkpointing + health check |
 
+> **Scope & Transparency Notes:**
+> - **Offline CI planner:** The 25/25 baseline runs with `DeterministicOpsPlanner` for fast, reproducible regression gating. The `OpsPlanner` protocol is pluggable for live LLM planners (whose real-world accuracy should be benchmarked alongside this baseline).
+> - **MCP transport vs. in-process sandbox:** `opsgate_mcp.mcp_server` exposes all 7 tools over MCP stdio v2 with `ToolAnnotations`, while `agent/graph.py` calls the same `WorkspaceSandbox` in-process for low-latency local runs and offline evals.
+> - **Hardening guarantees:** Writes use temp-file + `fsync` + `os.replace()` atomic replacement; protected paths (`.env`, `.git`, `.ssh`, `.aws`, `.opsgate_backups`, `.opsgate_state`, keys) are checked against both raw and symlink-resolved paths; `rollback_patch` enforces strict `backup_id` format and pre-restore SHA-256 verification; `/api/runs` reads persisted thread IDs directly from SQLite checkpoints.
+
 ## Quick Start
 
 ```powershell
 # 1. Install dependencies
 uv sync
 
-# 2. Run all 25 unit, MCP v2, LangGraph, FastAPI, and trajectory eval tests
+# 2. Run all unit, MCP v2, LangGraph, FastAPI, and trajectory eval tests
 .\.venv\Scripts\python.exe -m pytest -v
 
 # 3. Run the 25-scenario trajectory eval CI gate
@@ -90,21 +95,45 @@ uv sync
 .\.venv\Scripts\python.exe -m opsgate_mcp.api
 ```
 
-### Connect to Any Local Repo or MCP Client
+### Connect to Any Local Repo or Use as a Safety Gateway
 ```powershell
-# Target another local repository
+# Launch the Control Plane UI targeting another local repository
 .\.venv\Scripts\python.exe -m opsgate_mcp.api --workspace D:\MyProject
 ```
 
-Or connect `opsgate-mcp-server` via stdio in Codex / Antigravity / Claude Desktop:
+In **Gateway Mode** (`--gateway` / `OPSGATE_MCP_MODE=gateway`), external coding agents (Claude Code, Cursor, Antigravity) cannot modify files directly. Every mutating MCP call (`apply_file_patch`, `update_config_value`) pauses in the shared SQLite checkpoint DB, generates a live unified diff, and pops up in the Control Plane UI with an `MCP GATEWAY` badge for **Approve / Edit / Reject** + post-edit health checks + auto-rollback.
+
+#### Claude Code / Cursor / Antigravity `mcpServers` Config
 ```json
 {
   "mcpServers": {
-    "opsgate": {
+    "opsgate-gateway": {
       "command": "D:\\OpsGate-MCP\\.venv\\Scripts\\python.exe",
-      "args": ["-m", "opsgate_mcp.mcp_server"],
-      "env": { "OPSGATE_WORKSPACE": "D:\\MyProject" }
+      "args": [
+        "-m", "opsgate_mcp.mcp_server",
+        "--gateway",
+        "--workspace", "D:\\MyProject",
+        "--db", "D:\\MyProject\\.opsgate_state\\checkpoints.sqlite",
+        "--approval-url", "http://127.0.0.1:8787"
+      ],
+      "env": {
+        "OPSGATE_MCP_MODE": "gateway",
+        "OPSGATE_MAX_BACKUPS": "50"
+      }
     }
   }
 }
+```
+> Gateway calls return `{ "status": "awaiting_approval", "thread_id": "mcp_...", "diff_preview": "...", "approval_url": "..." }` immediately by default. Call `get_approval_status(thread_id)` after approving in the UI, or pass `wait_for_approval=true` to wait inline.
+
+### Live LLM Planner & Dual Trajectory Evals (`OPSGATE_PLANNER=llm`)
+```powershell
+# Works with OpenAI, Gemini OpenAI-compatible endpoint, or local Ollama
+$env:OPSGATE_PLANNER = "llm"
+$env:OPSGATE_LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+$env:OPSGATE_LLM_API_KEY = "<YOUR_KEY>"
+$env:OPSGATE_LLM_MODEL = "gemini-2.5-flash"
+
+# Compare Deterministic vs. Live LLM side-by-side on all 25 scenarios
+.\.venv\Scripts\python.exe -m opsgate_mcp.evals.runner --planner both --compare evals/comparison.json
 ```

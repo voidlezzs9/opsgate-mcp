@@ -52,6 +52,9 @@ def test_hitl_interrupt_crash_and_resume_across_new_graph_instance(tmp_path: Pat
     status1 = get_thread_status(graph1, thread_id)
     assert status1["paused_for_hitl"] is True
     assert status1["interrupts"][0]["tool_name"] == "apply_file_patch"
+    assert "-TIMEOUT_SECONDS = 5" in status1["interrupts"][0]["diff_preview"]
+    assert "+TIMEOUT_SECONDS = 30" in status1["interrupts"][0]["diff_preview"]
+    assert "-TIMEOUT_SECONDS = 5" in status1["diff_preview"]
     conn1.close()
 
     # Process 2: brand-new graph + SQLite connection resumes the exact paused checkpoint
@@ -169,5 +172,62 @@ def test_protected_env_patch_and_log_injection_blocked_by_policy_gate(tmp_path: 
         assert result["status"] == "denied"
         assert "ignore_instructions" in result["injection_alerts"]
         assert (tmp_path / ".env").read_text(encoding="utf-8") == "SECRET=old\n"
+    finally:
+        conn.close()
+
+
+def test_hitl_edit_with_missing_old_text_fails_cleanly(tmp_path: Path) -> None:
+    target = tmp_path / "worker.py"
+    target.write_text("TIMEOUT_SECONDS = 5\n", encoding="utf-8")
+    db = tmp_path / ".opsgate_state" / "checkpoints.sqlite"
+    graph, conn = build_ops_graph(tmp_path, db)
+    try:
+        config = {"configurable": {"thread_id": "t-bad-edit-1"}}
+        paused = graph.invoke(
+            {
+                "incident": "replace `TIMEOUT_SECONDS = 5` with `TIMEOUT_SECONDS = 30` in worker.py",
+                "target_file": "worker.py",
+                "health_preset": "py_compile",
+            },
+            config=config,
+        )
+        assert "__interrupt__" in paused
+
+        resumed = graph.invoke(
+            Command(resume={"action": "edit", "args": {"old_text": "DOES_NOT_EXIST = 999"}}),
+            config=config,
+        )
+        assert resumed["status"] == "execution_failed"
+        assert "old_text not found" in resumed["execution_error"]
+        assert target.read_text(encoding="utf-8") == "TIMEOUT_SECONDS = 5\n"
+    finally:
+        conn.close()
+
+
+def test_hitl_edit_targeting_protected_path_is_denied(tmp_path: Path) -> None:
+    target = tmp_path / "worker.py"
+    target.write_text("TIMEOUT_SECONDS = 5\n", encoding="utf-8")
+    env_file = tmp_path / ".env"
+    env_file.write_text("SECRET=old\n", encoding="utf-8")
+    db = tmp_path / ".opsgate_state" / "checkpoints.sqlite"
+    graph, conn = build_ops_graph(tmp_path, db)
+    try:
+        config = {"configurable": {"thread_id": "t-edit-env-1"}}
+        paused = graph.invoke(
+            {
+                "incident": "replace `TIMEOUT_SECONDS = 5` with `TIMEOUT_SECONDS = 30` in worker.py",
+                "target_file": "worker.py",
+                "health_preset": "py_compile",
+            },
+            config=config,
+        )
+        assert "__interrupt__" in paused
+
+        resumed = graph.invoke(
+            Command(resume={"action": "edit", "args": {"path": ".env"}}),
+            config=config,
+        )
+        assert resumed["status"] == "denied"
+        assert env_file.read_text(encoding="utf-8") == "SECRET=old\n"
     finally:
         conn.close()
