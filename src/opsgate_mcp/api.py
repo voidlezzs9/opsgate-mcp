@@ -183,11 +183,41 @@ def create_app(
     return app
 
 
+def _pick_available_port(host: str, preferred_port: int, max_attempts: int = 20) -> int:
+    import socket
+
+    for port in range(preferred_port, preferred_port + max_attempts):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            try:
+                sock.bind((host, port))
+                return port
+            except OSError:
+                continue
+    return preferred_port
+
+
 def main() -> None:
+    import argparse
     import uvicorn
 
-    app = create_app()
-    uvicorn.run(app, host="127.0.0.1", port=8765)
+    parser = argparse.ArgumentParser(description="Launch OpsGate-MCP FastAPI Control Plane & HITL UI.")
+    parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=int(os.environ.get("OPSGATE_PORT", "8787")),
+        help="Preferred port (auto-increments if busy; default: 8787)",
+    )
+    parser.add_argument("--workspace", default=None, help="Target workspace directory (default: current dir)")
+    args = parser.parse_args()
+
+    port = _pick_available_port(args.host, args.port)
+    if port != args.port:
+        print(f"[OpsGate-MCP] Port {args.port} is busy; switched automatically to port {port}.")
+    print(f"[OpsGate-MCP] Control Plane UI listening on {args.host}:{port}")
+
+    app = create_app(workspace_root=args.workspace)
+    uvicorn.run(app, host=args.host, port=port)
 
 
 if __name__ == "__main__":
