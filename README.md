@@ -1,13 +1,17 @@
 # OpsGate-MCP
 
-**Durable LangGraph + MCP Local Dev-Ops Agent** with **Human-in-the-Loop (HITL) `interrupt()` approval gates**, **SHA-256 atomic rollback**, **time-travel checkpoint replay**, and a **25-scenario Agentic Reliability Engineering (ARE) trajectory eval suite**.
+**A Human-in-the-Loop Safety Harness for Autonomous AI Agents.**
 
-Built as a production-grade AI Engineer capstone demonstrating the full ARE stack:
-- **Real MCP v2 Server (`MCPServer`)** with `ToolAnnotations` (`read_only_hint` / `destructive_hint` / `idempotent_hint`)
-- **Durable LangGraph State Machine** backed by `SqliteSaver` with strict JSON-safe checkpoints (`LANGGRAPH_STRICT_MSGPACK=true` verified)
+AI coding and operations agents can diagnose bugs and patch configs automatically—but letting an AI edit production files unsupervised is dangerous. **OpsGate-MCP** solves this in three steps:
+1. **Diagnose safely (Read-Only):** The agent inspects files, logs, and health checks through a sandboxed MCP server while screening logs for prompt-injection attacks.
+2. **Pause for human approval before writes:** Before modifying any file or config, the agent pauses cleanly (`LangGraph interrupt()` + SQLite checkpointing) so a human can **Approve**, **Edit**, or **Reject** the exact change—even across process restarts.
+3. **Verify or auto-rollback:** Every approved edit saves a SHA-256 snapshot first. If the post-patch health check fails, OpsGate-MCP automatically restores the exact original bytes.
+
+## Engineering Stack (Agentic Reliability Engineering)
+- **MCP Python SDK v2 (`MCPServer`)** exposing 7 sandboxed local dev-ops tools with `ToolAnnotations` (`read_only_hint` / `destructive_hint` / `idempotent_hint`)
+- **Durable LangGraph State Machine** backed by `SqliteSaver` (`LANGGRAPH_STRICT_MSGPACK=true` verified)
 - **Native HITL `interrupt()`** supporting `approve`, `edit` (with policy re-validation), and `reject` via `Command(resume=...)`
-- **Automatic SHA-256 Rollback** when a post-patch health check fails
-- **FastAPI Control Plane + Offline Mission-Control UI** with live HITL approval cards and checkpoint replay
+- **FastAPI Control Plane + Offline Mission-Control UI** with 1-click demos, plain-English audit timeline, raw JSON toggle, and SQLite checkpoint replay
 - **25-Scenario Trajectory Eval Suite + GitHub Actions CI Gate**
 
 ## Architecture
@@ -67,7 +71,7 @@ uv sync
 # 3. Run the 25-scenario trajectory eval CI gate
 .\.venv\Scripts\python.exe -m opsgate_mcp.evals.runner --out evals/baseline.json --check
 
-# 4. Launch the FastAPI Control Plane & HITL Approval UI (port 8765)
+# 4. Launch the FastAPI Control Plane & HITL Approval UI (port 8787, auto-switches if busy)
 .\.venv\Scripts\python.exe -m opsgate_mcp.api
 
 # 5. Or run the standalone MCP stdio server for any MCP client (Antigravity / Codex / Claude)

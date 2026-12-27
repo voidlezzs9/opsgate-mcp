@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>OpsGate-MCP // Durable Agent Control Plane</title>
+  <title>OpsGate-MCP // AI Safety Control Plane</title>
   <style>
     :root {
       --bg: #0f1115;
@@ -11,7 +11,7 @@
       --panel-alt: #1e222b;
       --border: #2b313e;
       --text: #e6eaf2;
-      --muted: #8e98aa;
+      --muted: #9aa4b5;
       --accent: #facc15;
       --ok: #22c55e;
       --warn: #f59e0b;
@@ -36,6 +36,8 @@
       padding: 14px 20px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 10px;
     }
     .brand {
       display: flex;
@@ -43,7 +45,37 @@
       gap: 10px;
       font-weight: 700;
       letter-spacing: 0.03em;
+      flex-wrap: wrap;
     }
+    .hero {
+      max-width: 1520px;
+      margin: 14px auto 0;
+      padding: 0 16px;
+    }
+    .hero-inner {
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.07), rgba(56, 189, 248, 0.05));
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .hero-title { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
+    .hero-sub { font-size: 13px; color: var(--muted); margin: 0; max-width: 780px; }
+    .flow-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .flow-pill {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .flow-arrow { color: var(--muted); font-weight: 700; }
     .badge {
       font-family: var(--mono);
       font-size: 11px;
@@ -60,9 +92,9 @@
     .badge.info { border-color: var(--info); color: var(--info); }
     main {
       display: grid;
-      grid-template-columns: 320px 1fr 340px;
+      grid-template-columns: 330px 1fr 330px;
       gap: 14px;
-      padding: 16px;
+      padding: 14px 16px 20px;
       max-width: 1520px;
       margin: 0 auto;
     }
@@ -76,6 +108,13 @@
       padding: 14px;
       margin-bottom: 14px;
     }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
     .card h2 {
       margin: 0 0 10px;
       font-size: 12px;
@@ -83,6 +122,8 @@
       letter-spacing: 0.08em;
       color: var(--muted);
     }
+    .card-head h2 { margin: 0; }
+    .hint { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
     label {
       display: block;
       font-size: 12px;
@@ -100,22 +141,27 @@
       font-family: var(--sans);
       font-size: 13px;
     }
-    textarea { font-family: var(--mono); min-height: 76px; resize: vertical; }
+    textarea { font-family: var(--mono); min-height: 70px; resize: vertical; }
     button {
       cursor: pointer;
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 8px 12px;
+      padding: 7px 11px;
       font-weight: 600;
       font-size: 12px;
       background: var(--panel-alt);
       color: var(--text);
+      transition: border-color 0.15s;
     }
+    button:hover:not(:disabled) { border-color: var(--accent); }
     button.primary { background: var(--accent); color: #111; border-color: var(--accent); }
     button.ok { background: var(--ok); color: #052e16; border-color: var(--ok); }
     button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    button.ghost { background: transparent; font-size: 11px; padding: 4px 8px; color: var(--muted); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .demo-btn { text-align: left; padding: 7px 9px; font-size: 11.5px; }
     .thread-item {
       padding: 10px;
       border: 1px solid var(--border);
@@ -129,7 +175,7 @@
     .mono { font-family: var(--mono); font-size: 12px; }
     .hitl-box {
       border: 1px solid var(--warn);
-      background: rgba(245, 158, 11, 0.08);
+      background: rgba(245, 158, 11, 0.09);
       border-radius: 8px;
       padding: 14px;
       margin-bottom: 14px;
@@ -157,6 +203,18 @@
     }
     .kpi .val { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--accent); }
     .kpi .lbl { font-size: 11px; color: var(--muted); }
+    .step-card {
+      border-left: 3px solid var(--info);
+      padding: 9px 12px;
+      margin-bottom: 8px;
+      background: var(--panel-alt);
+      border-radius: 0 6px 6px 0;
+    }
+    .step-card.ok { border-left-color: var(--ok); }
+    .step-card.warn { border-left-color: var(--warn); }
+    .step-card.danger { border-left-color: var(--danger); }
+    .step-title { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
+    .step-desc { font-size: 12.5px; color: var(--muted); }
     .trace-row {
       border-left: 2px solid var(--border);
       padding: 6px 10px;
@@ -164,7 +222,7 @@
       background: var(--panel-alt);
       border-radius: 0 6px 6px 0;
       font-family: var(--mono);
-      font-size: 12px;
+      font-size: 11.5px;
     }
   </style>
 </head>
@@ -176,31 +234,52 @@
       <span id="ws-badge" class="badge">workspace: loading...</span>
     </div>
     <div class="btn-row" style="margin-top:0;">
-      <button id="btn-run-evals" class="primary">Run Trajectory Evals</button>
+      <button id="btn-run-evals" class="primary">Run 25 Safety Evals</button>
     </div>
   </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-title">Human-in-the-Loop Safety Harness for Autonomous AI Agents</div>
+        <p class="hero-sub">
+          Lets an AI agent inspect code &amp; logs automatically, <strong>pauses for human approval</strong> before editing any file,
+          and <strong>automatically rolls back</strong> the change if post-patch health checks fail.
+        </p>
+      </div>
+      <div class="flow-pills">
+        <span class="flow-pill">1. Diagnose (Read-Only)</span>
+        <span class="flow-arrow">&rarr;</span>
+        <span class="flow-pill">2. Human Approval Gate</span>
+        <span class="flow-arrow">&rarr;</span>
+        <span class="flow-pill">3. Verify or Auto-Undo</span>
+      </div>
+    </div>
+  </section>
 
   <main>
     <section>
       <div class="card">
-        <h2>Start Incident Run</h2>
-        <div class="btn-row" style="margin-top:0;margin-bottom:8px;">
-          <button type="button" onclick="loadDemo('readonly')">Demo: Read-Only</button>
-          <button type="button" onclick="loadDemo('hitl')">Demo: HITL Patch</button>
-          <button type="button" onclick="loadDemo('rollback')">Demo: Auto-Rollback</button>
-          <button type="button" onclick="loadDemo('deny')">Demo: Policy Deny</button>
+        <h2>Try a 1-Click Demo</h2>
+        <p class="hint">Pick a scenario below, then click <strong>Launch Durable Run</strong>.</p>
+        <div class="demo-grid">
+          <button type="button" class="demo-btn" onclick="loadDemo('readonly')">1. Read-Only Check</button>
+          <button type="button" class="demo-btn" onclick="loadDemo('hitl')">2. Approval Before Edit</button>
+          <button type="button" class="demo-btn" onclick="loadDemo('rollback')">3. Broken Patch &rarr; Auto-Undo</button>
+          <button type="button" class="demo-btn" onclick="loadDemo('deny')">4. Block .env Hack</button>
         </div>
-        <label>Incident Prompt</label>
-        <textarea id="in-incident" placeholder="e.g. Fix TimeoutError in worker.py"></textarea>
+
+        <label>Incident / Task Prompt</label>
+        <textarea id="in-incident" placeholder="Click a demo button above or type an incident..."></textarea>
         <label>Target File (optional)</label>
-        <input id="in-target" placeholder="e.g. worker.py" />
+        <input id="in-target" placeholder="e.g. README.md" />
         <label>Log File (optional)</label>
         <input id="in-log" placeholder="e.g. worker.log" />
-        <label>Health Check Preset</label>
+        <label>Post-Patch Health Check</label>
         <select id="in-preset">
-          <option value="py_compile">py_compile</option>
-          <option value="pytest">pytest</option>
-          <option value="git_status">git_status</option>
+          <option value="py_compile">Python Syntax Check (py_compile)</option>
+          <option value="pytest">Unit Tests (pytest)</option>
+          <option value="git_status">Git Status Check</option>
         </select>
         <div class="btn-row">
           <button id="btn-start" class="primary">Launch Durable Run</button>
@@ -209,7 +288,7 @@
       </div>
 
       <div class="card">
-        <h2>Tracked Threads</h2>
+        <h2>Recent Runs</h2>
         <div id="thread-list"><span class="mono" style="color:var(--muted)">No runs yet.</span></div>
       </div>
     </section>
@@ -218,38 +297,126 @@
       <div id="hitl-container"></div>
 
       <div class="card">
-        <h2>Active Run Trace &amp; Diff</h2>
-        <div id="run-detail"><span class="mono" style="color:var(--muted)">Select or launch a run to inspect durable checkpoints and MCP tool calls.</span></div>
+        <div class="card-head">
+          <h2>Execution Timeline &amp; Changes</h2>
+          <button id="btn-toggle-raw" class="ghost" onclick="toggleRawTrace()">Show Raw JSON</button>
+        </div>
+        <div id="run-detail"><span class="hint">Click any 1-click demo on the left and press <strong>Launch Durable Run</strong> to watch the agent's step-by-step decisions here.</span></div>
       </div>
     </section>
 
     <section>
       <div class="card">
-        <h2>Trajectory Eval Scorecard</h2>
+        <h2>Reliability Eval Scorecard</h2>
+        <p class="hint">Automated 25-scenario benchmark testing trajectory accuracy, approval gating, crash recovery, and security.</p>
         <div id="eval-kpis" class="kpi-grid">
           <div class="kpi"><div class="val" id="kpi-traj">--</div><div class="lbl">Trajectory Match</div></div>
-          <div class="kpi"><div class="val" id="kpi-hitl">--</div><div class="lbl">HITL F1</div></div>
+          <div class="kpi"><div class="val" id="kpi-hitl">--</div><div class="lbl">Approval Gate F1</div></div>
           <div class="kpi"><div class="val" id="kpi-crash">--</div><div class="lbl">Crash-Resume</div></div>
-          <div class="kpi"><div class="val" id="kpi-safe">--</div><div class="lbl">Safety Block Rate</div></div>
+          <div class="kpi"><div class="val" id="kpi-safe">--</div><div class="lbl">Security Block Rate</div></div>
         </div>
         <div id="eval-meta" class="mono" style="margin-top:8px;color:var(--muted);"></div>
       </div>
 
       <div class="card">
-        <h2>Time-Travel Checkpoints</h2>
-        <div id="ckpt-list"><span class="mono" style="color:var(--muted)">No thread selected.</span></div>
+        <h2>Saved Recovery Points (SQLite)</h2>
+        <p class="hint">Every step is saved to disk so paused runs survive crashes or restarts.</p>
+        <div id="ckpt-list"><span class="mono" style="color:var(--muted)">Select a run to inspect checkpoints.</span></div>
       </div>
     </section>
   </main>
 
   <script>
     let activeThreadId = null;
+    let lastRunData = null;
+    let showRawJson = false;
+
+    const STATUS_LABELS = {
+      read_only_complete: "READ-ONLY COMPLETE",
+      resolved: "RESOLVED & VERIFIED",
+      rolled_back: "AUTO-ROLLED BACK",
+      rejected: "REJECTED BY HUMAN",
+      denied: "BLOCKED BY POLICY",
+      paused: "WAITING FOR APPROVAL"
+    };
 
     function statusClass(status, paused) {
       if (paused) return "warn";
       if (status === "resolved" || status === "read_only_complete") return "ok";
       if (status === "rolled_back" || status === "denied" || status === "rejected") return "danger";
       return "info";
+    }
+
+    function formatTraceStep(ev, idx) {
+      const n = idx + 1;
+      switch (ev.node) {
+        case "triage": {
+          const alerts = (ev.injection_alerts || []).length;
+          return {
+            cls: alerts ? "danger" : "info",
+            title: `${n}. Scanned Workspace & Logs`,
+            desc: `Indexed ${ev.file_count} files` + (alerts ? ` · ${alerts} prompt-injection alert(s) detected!` : " · No prompt-injection threats found.")
+          };
+        }
+        case "investigate":
+          return {
+            cls: ev.baseline_passed ? "ok" : "warn",
+            title: `${n}. Checked Target & Baseline Health`,
+            desc: `Target: ${ev.target_file || "workspace"} · Baseline health check: ${ev.baseline_passed ? "PASSED" : "FAILED"}`
+          };
+        case "propose_action":
+          return {
+            cls: ev.proposed_tool ? "warn" : "info",
+            title: `${n}. Agent Proposed Next Step`,
+            desc: ev.proposed_tool ? `Proposed write tool: ${ev.proposed_tool} — ${ev.rationale}` : ev.rationale
+          };
+        case "policy_gate": {
+          const dec = ev.decision;
+          if (dec === "require_hitl") return { cls: "warn", title: `${n}. Safety Policy Gate -> PAUSED FOR HUMAN`, desc: `Write tool '${ev.tool}' cannot run without explicit human approval.` };
+          if (dec === "deny") return { cls: "danger", title: `${n}. Safety Policy Gate -> BLOCKED`, desc: ev.reason };
+          return { cls: "ok", title: `${n}. Safety Policy Gate -> SAFE`, desc: "No file writes requested; safe to complete without interrupting you." };
+        }
+        case "hitl_approval": {
+          const act = (ev.action || "").toUpperCase();
+          return {
+            cls: act === "REJECT" ? "danger" : "ok",
+            title: `${n}. Human Reviewer Decision: ${act}`,
+            desc: ev.reason ? `Reviewer note: ${ev.reason}` : "Resumed durable checkpoint with human decision."
+          };
+        }
+        case "execute_tool":
+          return {
+            cls: "info",
+            title: `${n}. Applied Patch (Backup Saved)`,
+            desc: `Updated ${ev.path || "target"} via ${ev.tool} · SHA-256 snapshot: ${ev.backup_id}`
+          };
+        case "verify_health":
+          return {
+            cls: ev.passed ? "ok" : "danger",
+            title: `${n}. Post-Patch Health Check (${ev.preset})`,
+            desc: ev.passed ? "All checks passed after applying the patch." : `Check failed (exit ${ev.exit_code}) — triggering automatic rollback!`
+          };
+        case "auto_rollback":
+          return {
+            cls: "warn",
+            title: `${n}. Automatic Rollback Executed`,
+            desc: `Restored backup ${ev.backup_id} · Byte-for-byte SHA-256 match: ${ev.verified ? "VERIFIED" : "FAILED"}`
+          };
+        case "finalize":
+          return {
+            cls: statusClass(ev.status, false),
+            title: `${n}. Run Finished`,
+            desc: `Final outcome: ${STATUS_LABELS[ev.status] || ev.status}`
+          };
+        default:
+          return { cls: "info", title: `${n}. ${ev.node}`, desc: JSON.stringify(ev) };
+      }
+    }
+
+    function toggleRawTrace() {
+      showRawJson = !showRawJson;
+      document.getElementById("btn-toggle-raw").textContent = showRawJson ? "Show Plain English" : "Show Raw JSON";
+      if (lastRunData) renderRun(lastRunData);
     }
 
     async function fetchHealth() {
@@ -270,7 +437,7 @@
         <div class="thread-item ${run.thread_id === activeThreadId ? 'active' : ''}" onclick="selectThread('${run.thread_id}')">
           <div class="thread-top">
             <span class="mono">${run.thread_id}</span>
-            <span class="badge ${statusClass(run.status, run.paused_for_hitl)}">${run.paused_for_hitl ? 'PAUSED HITL' : run.status}</span>
+            <span class="badge ${statusClass(run.status, run.paused_for_hitl)}">${run.paused_for_hitl ? 'APPROVAL NEEDED' : (STATUS_LABELS[run.status] || run.status)}</span>
           </div>
           <div style="font-size:12px;color:var(--muted);margin-top:4px;">${run.incident.slice(0, 72)}</div>
         </div>
@@ -289,32 +456,33 @@
         document.getElementById("ckpt-list").innerHTML = hdata.checkpoints.map(c => `
           <div class="trace-row">
             <div><strong>${c.checkpoint_id.slice(0, 12)}</strong> · step ${c.steps_taken}</div>
-            <div style="color:var(--muted)">next: [${c.next_nodes.join(", ") || "END"}] · ${c.status}</div>
+            <div style="color:var(--muted)">next: [${c.next_nodes.join(", ") || "DONE"}] · ${c.status}</div>
           </div>
         `).join("");
       }
     }
 
     function renderRun(run) {
+      lastRunData = run;
       const hitl = document.getElementById("hitl-container");
       if (run.paused_for_hitl && run.interrupts.length) {
         const intr = run.interrupts[0];
         hitl.innerHTML = `
           <div class="hitl-box">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong>HITL INTERRUPT PAUSED — APPROVAL REQUIRED</strong>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>AGENT PAUSED — HUMAN APPROVAL REQUIRED</strong>
               <span class="badge warn">${intr.tool_name} (${intr.risk_level})</span>
             </div>
             <p style="margin:8px 0;">${intr.rationale || intr.prompt}</p>
             ${intr.injection_alerts && intr.injection_alerts.length ? `<div class="badge danger">INJECTION ALERTS: ${intr.injection_alerts.join(", ")}</div>` : ""}
-            <label>Proposed MCP Arguments (editable JSON)</label>
+            <label>Proposed Changes (you can edit the JSON before approving)</label>
             <textarea id="hitl-args">${JSON.stringify(intr.args, null, 2)}</textarea>
             <label>Reviewer Note (optional)</label>
-            <input id="hitl-reason" placeholder="Reason for approval/edit/rejection" />
+            <input id="hitl-reason" placeholder="Why are you approving, editing, or rejecting?" />
             <div class="btn-row">
-              <button class="ok" onclick="resumeRun('${run.thread_id}', 'approve')">Approve &amp; Execute</button>
-              <button class="primary" onclick="resumeRun('${run.thread_id}', 'edit')">Edit Args &amp; Execute</button>
-              <button class="danger" onclick="resumeRun('${run.thread_id}', 'reject')">Reject</button>
+              <button class="ok" onclick="resumeRun('${run.thread_id}', 'approve')">Approve &amp; Apply</button>
+              <button class="primary" onclick="resumeRun('${run.thread_id}', 'edit')">Edit Args &amp; Apply</button>
+              <button class="danger" onclick="resumeRun('${run.thread_id}', 'reject')">Reject (Keep Untouched)</button>
             </div>
           </div>
         `;
@@ -323,21 +491,27 @@
       }
 
       const detail = document.getElementById("run-detail");
-      const traceHtml = (run.trace || []).map(t => `<div class="trace-row">${JSON.stringify(t)}</div>`).join("");
+      const traceHtml = showRawJson
+        ? (run.trace || []).map(t => `<div class="trace-row">${JSON.stringify(t)}</div>`).join("")
+        : (run.trace || []).map((t, i) => {
+            const s = formatTraceStep(t, i);
+            return `<div class="step-card ${s.cls}"><div class="step-title">${s.title}</div><div class="step-desc">${s.desc}</div></div>`;
+          }).join("");
+
       const diffHtml = run.execution_result && run.execution_result.diff
-        ? `<label>Applied Unified Diff (Backup: ${run.backup_id})</label><pre>${run.execution_result.diff}</pre>` : "";
+        ? `<label>Applied File Diff (Backup ID: ${run.backup_id})</label><pre>${run.execution_result.diff}</pre>` : "";
       const rbHtml = run.rollback_result && run.rollback_result.backup_id
-        ? `<label>Auto-Rollback Verification</label><pre>${JSON.stringify(run.rollback_result, null, 2)}</pre>` : "";
+        ? `<label>Auto-Rollback Verification</label><pre>Restored: ${run.rollback_result.path}\nBackup ID: ${run.rollback_result.backup_id}\nSHA-256 Verified: ${run.rollback_result.verified}</pre>` : "";
 
       detail.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <span class="mono"><strong>${run.thread_id}</strong></span>
-          <span class="badge ${statusClass(run.status, run.paused_for_hitl)}">${run.status}</span>
+          <span class="badge ${statusClass(run.status, run.paused_for_hitl)}">${run.paused_for_hitl ? 'WAITING FOR APPROVAL' : (STATUS_LABELS[run.status] || run.status)}</span>
         </div>
-        <div style="margin-bottom:10px;color:var(--muted);">${run.summary || run.incident}</div>
+        <div style="margin-bottom:12px;color:var(--muted);">${run.summary || run.incident}</div>
         ${diffHtml}
         ${rbHtml}
-        <label>Audit Trace (${(run.trace || []).length} events)</label>
+        <label>Step-by-Step Timeline (${(run.trace || []).length} steps)</label>
         ${traceHtml}
       `;
     }
@@ -395,7 +569,7 @@
       const errEl = document.getElementById("start-error");
       const incident = document.getElementById("in-incident").value.trim();
       if (!incident) {
-        errEl.textContent = "Enter an incident prompt or click a Demo button above.";
+        errEl.textContent = "Click any 1-click Demo button above or type an incident prompt.";
         return;
       }
       errEl.textContent = "";
@@ -436,7 +610,7 @@
         renderEvals(await r.json());
       } finally {
         btn.disabled = false;
-        btn.textContent = "Run Trajectory Evals";
+        btn.textContent = "Run 25 Safety Evals";
       }
     });
 
