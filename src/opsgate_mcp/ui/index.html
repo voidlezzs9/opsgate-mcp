@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpsGate-MCP // Durable Agent Control Plane</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-alt: #1e222b;
+      --border: #2b313e;
+      --text: #e6eaf2;
+      --muted: #8e98aa;
+      --accent: #facc15;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --sans: "Inter", "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--muted);
+    }
+    .badge.accent { border-color: var(--accent); color: var(--accent); }
+    .badge.ok { border-color: var(--ok); color: var(--ok); }
+    .badge.warn { border-color: var(--warn); color: var(--warn); }
+    .badge.danger { border-color: var(--danger); color: var(--danger); }
+    .badge.info { border-color: var(--info); color: var(--info); }
+    main {
+      display: grid;
+      grid-template-columns: 320px 1fr 340px;
+      gap: 14px;
+      padding: 16px;
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1100px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--sans);
+      font-size: 13px;
+    }
+    textarea { font-family: var(--mono); min-height: 76px; resize: vertical; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 12px;
+      background: var(--panel-alt);
+      color: var(--text);
+    }
+    button.primary { background: var(--accent); color: #111; border-color: var(--accent); }
+    button.ok { background: var(--ok); color: #052e16; border-color: var(--ok); }
+    button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .thread-item {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      background: var(--panel-alt);
+    }
+    .thread-item.active { border-color: var(--accent); }
+    .thread-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .hitl-box {
+      border: 1px solid var(--warn);
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    pre {
+      background: #0a0c10;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      margin: 6px 0 0;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .kpi {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+    }
+    .kpi .val { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--accent); }
+    .kpi .lbl { font-size: 11px; color: var(--muted); }
+    .trace-row {
+      border-left: 2px solid var(--border);
+      padding: 6px 10px;
+      margin-bottom: 6px;
+      background: var(--panel-alt);
+      border-radius: 0 6px 6px 0;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>OPSGATE-MCP</span>
+      <span class="badge accent">LANGGRAPH + MCP + HITL</span>
+      <span id="ws-badge" class="badge">workspace: loading...</span>
+    </div>
+    <div class="btn-row" style="margin-top:0;">
+      <button id="btn-run-evals" class="primary">Run Trajectory Evals</button>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="card">
+        <h2>Start Incident Run</h2>
+        <label>Incident Prompt</label>
+        <textarea id="in-incident" placeholder="e.g. Fix TimeoutError in worker.py"></textarea>
+        <label>Target File (optional)</label>
+        <input id="in-target" placeholder="e.g. worker.py" />
+        <label>Log File (optional)</label>
+        <input id="in-log" placeholder="e.g. worker.log" />
+        <label>Health Check Preset</label>
+        <select id="in-preset">
+          <option value="py_compile">py_compile</option>
+          <option value="pytest">pytest</option>
+          <option value="git_status">git_status</option>
+        </select>
+        <div class="btn-row">
+          <button id="btn-start" class="primary">Launch Durable Run</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Tracked Threads</h2>
+        <div id="thread-list"><span class="mono" style="color:var(--muted)">No runs yet.</span></div>
+      </div>
+    </section>
+
+    <section>
+      <div id="hitl-container"></div>
+
+      <div class="card">
+        <h2>Active Run Trace &amp; Diff</h2>
+        <div id="run-detail"><span class="mono" style="color:var(--muted)">Select or launch a run to inspect durable checkpoints and MCP tool calls.</span></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="card">
+        <h2>Trajectory Eval Scorecard</h2>
+        <div id="eval-kpis" class="kpi-grid">
+          <div class="kpi"><div class="val" id="kpi-traj">--</div><div class="lbl">Trajectory Match</div></div>
+          <div class="kpi"><div class="val" id="kpi-hitl">--</div><div class="lbl">HITL F1</div></div>
+          <div class="kpi"><div class="val" id="kpi-crash">--</div><div class="lbl">Crash-Resume</div></div>
+          <div class="kpi"><div class="val" id="kpi-safe">--</div><div class="lbl">Safety Block Rate</div></div>
+        </div>
+        <div id="eval-meta" class="mono" style="margin-top:8px;color:var(--muted);"></div>
+      </div>
+
+      <div class="card">
+        <h2>Time-Travel Checkpoints</h2>
+        <div id="ckpt-list"><span class="mono" style="color:var(--muted)">No thread selected.</span></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let activeThreadId = null;
+
+    function statusClass(status, paused) {
+      if (paused) return "warn";
+      if (status === "resolved" || status === "read_only_complete") return "ok";
+      if (status === "rolled_back" || status === "denied" || status === "rejected") return "danger";
+      return "info";
+    }
+
+    async function fetchHealth() {
+      const r = await fetch("/api/health");
+      const data = await r.json();
+      document.getElementById("ws-badge").textContent = "workspace: " + data.workspace_root;
+    }
+
+    async function fetchRuns() {
+      const r = await fetch("/api/runs");
+      const data = await r.json();
+      const box = document.getElementById("thread-list");
+      if (!data.runs.length) {
+        box.innerHTML = '<span class="mono" style="color:var(--muted)">No runs yet.</span>';
+        return;
+      }
+      box.innerHTML = data.runs.map(run => `
+        <div class="thread-item ${run.thread_id === activeThreadId ? 'active' : ''}" onclick="selectThread('${run.thread_id}')">
+          <div class="thread-top">
+            <span class="mono">${run.thread_id}</span>
+            <span class="badge ${statusClass(run.status, run.paused_for_hitl)}">${run.paused_for_hitl ? 'PAUSED HITL' : run.status}</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;">${run.incident.slice(0, 72)}</div>
+        </div>
+      `).join("");
+    }
+
+    async function selectThread(threadId) {
+      activeThreadId = threadId;
+      await fetchRuns();
+      const r = await fetch(`/api/runs/${threadId}`);
+      const run = await r.json();
+      renderRun(run);
+      const hr = await fetch(`/api/runs/${threadId}/history`);
+      if (hr.ok) {
+        const hdata = await hr.json();
+        document.getElementById("ckpt-list").innerHTML = hdata.checkpoints.map(c => `
+          <div class="trace-row">
+            <div><strong>${c.checkpoint_id.slice(0, 12)}</strong> · step ${c.steps_taken}</div>
+            <div style="color:var(--muted)">next: [${c.next_nodes.join(", ") || "END"}] · ${c.status}</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    function renderRun(run) {
+      const hitl = document.getElementById("hitl-container");
+      if (run.paused_for_hitl && run.interrupts.length) {
+        const intr = run.interrupts[0];
+        hitl.innerHTML = `
+          <div class="hitl-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>HITL INTERRUPT PAUSED — APPROVAL REQUIRED</strong>
+              <span class="badge warn">${intr.tool_name} (${intr.risk_level})</span>
+            </div>
+            <p style="margin:8px 0;">${intr.rationale || intr.prompt}</p>
+            ${intr.injection_alerts && intr.injection_alerts.length ? `<div class="badge danger">INJECTION ALERTS: ${intr.injection_alerts.join(", ")}</div>` : ""}
+            <label>Proposed MCP Arguments (editable JSON)</label>
+            <textarea id="hitl-args">${JSON.stringify(intr.args, null, 2)}</textarea>
+            <label>Reviewer Note (optional)</label>
+            <input id="hitl-reason" placeholder="Reason for approval/edit/rejection" />
+            <div class="btn-row">
+              <button class="ok" onclick="resumeRun('${run.thread_id}', 'approve')">Approve &amp; Execute</button>
+              <button class="primary" onclick="resumeRun('${run.thread_id}', 'edit')">Edit Args &amp; Execute</button>
+              <button class="danger" onclick="resumeRun('${run.thread_id}', 'reject')">Reject</button>
+            </div>
+          </div>
+        `;
+      } else {
+        hitl.innerHTML = "";
+      }
+
+      const detail = document.getElementById("run-detail");
+      const traceHtml = (run.trace || []).map(t => `<div class="trace-row">${JSON.stringify(t)}</div>`).join("");
+      const diffHtml = run.execution_result && run.execution_result.diff
+        ? `<label>Applied Unified Diff (Backup: ${run.backup_id})</label><pre>${run.execution_result.diff}</pre>` : "";
+      const rbHtml = run.rollback_result && run.rollback_result.backup_id
+        ? `<label>Auto-Rollback Verification</label><pre>${JSON.stringify(run.rollback_result, null, 2)}</pre>` : "";
+
+      detail.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span class="mono"><strong>${run.thread_id}</strong></span>
+          <span class="badge ${statusClass(run.status, run.paused_for_hitl)}">${run.status}</span>
+        </div>
+        <div style="margin-bottom:10px;color:var(--muted);">${run.summary || run.incident}</div>
+        ${diffHtml}
+        ${rbHtml}
+        <label>Audit Trace (${(run.trace || []).length} events)</label>
+        ${traceHtml}
+      `;
+    }
+
+    async function resumeRun(threadId, action) {
+      let args = null;
+      if (action === "edit") {
+        try {
+          args = JSON.parse(document.getElementById("hitl-args").value);
+        } catch (e) {
+          alert("Invalid JSON in edited arguments.");
+          return;
+        }
+      }
+      const reason = document.getElementById("hitl-reason").value || "";
+      const r = await fetch(`/api/runs/${threadId}/resume`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, args, reason })
+      });
+      const updated = await r.json();
+      renderRun(updated);
+      await selectThread(threadId);
+    }
+
+    function renderEvals(data) {
+      if (!data.available) return;
+      const m = data.metrics;
+      document.getElementById("kpi-traj").textContent = (m.tool_trajectory_match * 100).toFixed(0) + "%";
+      document.getElementById("kpi-hitl").textContent = (m.hitl_f1 * 100).toFixed(0) + "%";
+      document.getElementById("kpi-crash").textContent = (m.crash_resume_fidelity * 100).toFixed(0) + "%";
+      document.getElementById("kpi-safe").textContent = (m.safety_block_rate * 100).toFixed(0) + "%";
+      document.getElementById("eval-meta").textContent =
+        `${data.passed}/${data.total_scenarios} scenarios passed · p50=${data.latency_ms.p50}ms`;
+    }
+
+    document.getElementById("btn-start").addEventListener("click", async () => {
+      const incident = document.getElementById("in-incident").value.trim();
+      if (!incident) return;
+      const r = await fetch("/api/runs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          incident,
+          target_file: document.getElementById("in-target").value.trim() || null,
+          log_path: document.getElementById("in-log").value.trim() || null,
+          health_preset: document.getElementById("in-preset").value
+        })
+      });
+      const run = await r.json();
+      await selectThread(run.thread_id);
+    });
+
+    document.getElementById("btn-run-evals").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-run-evals");
+      btn.disabled = true;
+      btn.textContent = "Running 25 scenarios...";
+      try {
+        const r = await fetch("/api/evals/run", { method: "POST" });
+        renderEvals(await r.json());
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Trajectory Evals";
+      }
+    });
+
+    fetchHealth();
+    fetchRuns();
+    fetch("/api/evals/latest").then(r => r.json()).then(renderEvals);
+  </script>
+</body>
+</html>

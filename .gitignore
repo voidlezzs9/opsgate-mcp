@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+.opsgate_backups/
+.opsgate_state/
+.env
+.pytest_cache/
+dist/
+build/
+*.egg-info/
