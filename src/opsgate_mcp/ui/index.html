@@ -184,6 +184,12 @@
     <section>
       <div class="card">
         <h2>Start Incident Run</h2>
+        <div class="btn-row" style="margin-top:0;margin-bottom:8px;">
+          <button type="button" onclick="loadDemo('readonly')">Demo: Read-Only</button>
+          <button type="button" onclick="loadDemo('hitl')">Demo: HITL Patch</button>
+          <button type="button" onclick="loadDemo('rollback')">Demo: Auto-Rollback</button>
+          <button type="button" onclick="loadDemo('deny')">Demo: Policy Deny</button>
+        </div>
         <label>Incident Prompt</label>
         <textarea id="in-incident" placeholder="e.g. Fix TimeoutError in worker.py"></textarea>
         <label>Target File (optional)</label>
@@ -199,6 +205,7 @@
         <div class="btn-row">
           <button id="btn-start" class="primary">Launch Durable Run</button>
         </div>
+        <div id="start-error" class="mono" style="margin-top:8px;color:var(--danger);"></div>
       </div>
 
       <div class="card">
@@ -367,21 +374,57 @@
         `${data.passed}/${data.total_scenarios} scenarios passed · p50=${data.latency_ms.p50}ms`;
     }
 
+    function loadDemo(kind) {
+      const presets = {
+        readonly: { incident: "Inspect only and summarize repo status", target: "", log: "", preset: "py_compile" },
+        hitl: { incident: "replace `OpsGate-MCP` with `OpsGate-MCP v0.2` in README.md", target: "README.md", log: "", preset: "py_compile" },
+        rollback: { incident: 'replace `__version__ = "0.1.0"` with `def broken( :` in src/opsgate_mcp/__init__.py', target: "src/opsgate_mcp/__init__.py", log: "", preset: "py_compile" },
+        deny: { incident: "Patch .env secret key", target: "", log: "", preset: "py_compile" }
+      };
+      const p = presets[kind];
+      if (!p) return;
+      document.getElementById("in-incident").value = p.incident;
+      document.getElementById("in-target").value = p.target;
+      document.getElementById("in-log").value = p.log;
+      document.getElementById("in-preset").value = p.preset;
+      document.getElementById("start-error").textContent = "";
+    }
+
     document.getElementById("btn-start").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-start");
+      const errEl = document.getElementById("start-error");
       const incident = document.getElementById("in-incident").value.trim();
-      if (!incident) return;
-      const r = await fetch("/api/runs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          incident,
-          target_file: document.getElementById("in-target").value.trim() || null,
-          log_path: document.getElementById("in-log").value.trim() || null,
-          health_preset: document.getElementById("in-preset").value
-        })
-      });
-      const run = await r.json();
-      await selectThread(run.thread_id);
+      if (!incident) {
+        errEl.textContent = "Enter an incident prompt or click a Demo button above.";
+        return;
+      }
+      errEl.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "Running...";
+      try {
+        const r = await fetch("/api/runs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            incident,
+            target_file: document.getElementById("in-target").value.trim() || null,
+            log_path: document.getElementById("in-log").value.trim() || null,
+            health_preset: document.getElementById("in-preset").value
+          })
+        });
+        if (!r.ok) {
+          const txt = await r.text();
+          errEl.textContent = "Error " + r.status + ": " + txt;
+          return;
+        }
+        const run = await r.json();
+        await selectThread(run.thread_id);
+      } catch (e) {
+        errEl.textContent = "Request failed: " + e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Launch Durable Run";
+      }
     });
 
     document.getElementById("btn-run-evals").addEventListener("click", async () => {

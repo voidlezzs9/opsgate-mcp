@@ -25,7 +25,16 @@ from opsgate_mcp.policy import is_protected_path, scan_for_prompt_injection
 ALLOWED_HEALTH_PRESETS: dict[str, list[str]] = {
     "pytest": [sys.executable, "-m", "pytest", "-q"],
     "git_status": ["git", "status", "--short"],
-    "py_compile": [sys.executable, "-m", "compileall", "-q", "-f", "."],
+    "py_compile": [
+        sys.executable,
+        "-m",
+        "compileall",
+        "-q",
+        "-f",
+        "-x",
+        r"([\\/]\.venv|[\\/]\.git|[\\/]node_modules|[\\/]\.opsgate_backups|[\\/]build|[\\/]dist)",
+        ".",
+    ],
 }
 
 
